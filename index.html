@@ -46,7 +46,21 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 #set .chk input{width:24px;height:24px;accent-color:var(--acc)}
 #stat{position:absolute;right:16px;top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:rgba(28,28,28,.85);font-size:15px;max-width:70%;pointer-events:none}
 #stat i{width:11px;height:11px;border-radius:50%;background:#777;flex:none}
-#diag{position:absolute;left:12px;right:12px;top:max(56px,calc(env(safe-area-inset-top) + 48px));max-height:55%;overflow:auto;padding:14px;border-radius:14px;background:rgba(20,20,20,.97);font-size:15px;line-height:1.4;z-index:5}
+#diag,#pair{position:absolute;left:12px;right:12px;top:max(56px,calc(env(safe-area-inset-top) + 48px));max-height:55%;overflow:auto;padding:14px;border-radius:14px;background:rgba(20,20,20,.97);font-size:15px;line-height:1.4;z-index:5}
+#pair{max-height:none}
+.pairbox{display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin:12px 0}
+#qr{background:#fff;padding:10px;border-radius:12px;line-height:0}#qr svg,#qr img{width:200px;height:200px}
+.pcode{font:700 40px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:var(--acc);margin:8px 0}
+#mic{max-width:640px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;gap:14px;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));overflow-y:auto}
+#mic h1{margin:0;font-size:30px;line-height:1.1}
+#mic .small{color:#aaa;font-size:15px;margin:0}#mic a{color:var(--acc)}
+#mcode{flex:1 1 150px;min-height:52px;padding:0 14px;border:0;border-radius:12px;background:var(--panel);font:700 26px ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase}
+.mstate{margin:0;font-size:18px}.mstate.ok{color:#38d05f}.mstate.bad{color:#ff7a70}
+.big{flex:1 1 auto;min-height:180px;font-size:34px;border-radius:24px}
+.big.on{background:#ff4b3e;color:#fff}
+button:disabled{opacity:.4}
+.mrow button{flex:1 1 0;min-height:56px}
+.heard{margin:0;font-size:20px;color:#ddd}.heard span{color:#9fe0a8}
 #diag pre{white-space:pre-wrap;margin:8px 0 0;font:13px/1.45 ui-monospace,Menlo,monospace;color:#cfcfcf}
 #lvl{height:14px;border-radius:7px;background:#333;margin:10px 0;overflow:hidden}#lvl b{display:block;height:100%;width:0;background:#38d05f}
 #heard{color:#9fe0a8}
@@ -74,6 +88,18 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 #stat.on i{background:#38d05f}#stat.err i{background:#ff4b3e}
 </style></head><body>
 
+<section id="mic" hidden>
+  <h1>Мікрофон суфлера</h1>
+  <p class="small">Поклади телефон біля себе. Він слухає й передає слова на iPad, а iPad показує текст.</p>
+  <div class="row"><input id="mcode" aria-label="Код з iPad" placeholder="Код з iPad" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="6"><button id="mjoin">Підключити</button></div>
+  <p id="mstate" class="mstate">Не підключено</p>
+  <button id="mbig" class="main big" disabled>Слухати</button>
+  <div class="row mrow"><button id="mback" disabled>Назад на речення</button><button id="mtop" disabled>На початок</button></div>
+  <p class="heard">Чую: <span id="mheard">—</span></p>
+  <p id="mmsg" class="small"></p>
+  <p class="small"><a href="./" id="mexit">Відкрити звичайний суфлер</a></p>
+</section>
+
 <section id="edit">
   <div class="row">
     <input id="title" aria-label="Назва тексту" placeholder="Назва">
@@ -85,6 +111,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
     <button id="imp">Відкрити .txt</button><input id="file" type="file" accept=".txt,text/plain" hidden>
     <select id="lang" aria-label="Мова голосу"><option value="uk-UA">Українська</option><option value="en-US">English</option><option value="pl-PL">Polski</option></select>
     <span id="hint" class="grow"></span>
+    <button id="imic">Я мікрофон</button>
     <button id="go" class="main">До суфлера</button>
   </div>
 </section>
@@ -93,7 +120,14 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   <div id="view"><div id="body"></div></div>
   <div id="mark"></div><div id="bar"></div>
   <div id="stat" role="status"><i></i><span id="msg"></span></div>
-  <div id="diag" hidden>
+  <div id="pair" class="panel" hidden>
+    <div class="row"><b style="flex-basis:100%">Телефон як мікрофон</b></div>
+    <div class="pairbox"><div id="qr"></div>
+      <div><p>Наведи камеру iPhone на код. Або відкрий на телефоні суфлер, натисни «Я мікрофон» і введи код:</p>
+      <p id="pcode" class="pcode">——————</p><p id="pstate">Готую…</p></div></div>
+    <div class="row"><button id="pnew">Новий код</button><button id="pclose">Закрити</button></div>
+  </div>
+  <div id="diag" class="panel" hidden>
     <div class="row"><b style="flex-basis:100%">Перевірка голосу</b><button id="mtest">Перевірити мікрофон</button><button id="dcopy">Копіювати</button><button id="dclose">Закрити</button></div>
     <div id="lvl"><b></b></div>
     <div>Чую: <span id="heard">—</span></div>
@@ -110,7 +144,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
       <label>Випередження голосу<input id="lead" type="range" min="0" max="20"></label>
       <label class="chk"><input id="mir" type="checkbox">Дзеркало (для скла)</label>
       <label class="chk"><input id="cmds" type="checkbox">Голосові команди</label>
-      <div class="row tools"><button id="full">На весь екран</button><button id="dbtn">Перевірка голосу</button></div>
+      <div class="row tools"><button id="pbtn">Телефон як мікрофон</button><button id="full">На весь екран</button><button id="dbtn">Перевірка голосу</button></div>
       <p class="help">Скажи «<b>суфлер, назад</b>» (можна й «шофер, назад») — на початок речення; «<b>суфлер, назад, назад</b>» — на два речення; «<b>суфлер, абзац назад</b>» — на попередній абзац; «<b>суфлер, на початок</b>» — на початок тексту.</p>
     </div>
     <button id="back">Текст</button>
@@ -346,7 +380,8 @@ function backFrom(list,p){
 }
 function command(ws){
   if(!conf.cmds||Date.now()-cmdAt<1500)return false;
-  const at=ws.findIndex(isWake);if(at<0)return false;
+  let at=-1;for(let i=ws.length-1;i>=Math.max(0,ws.length-6);i--)if(isWake(ws[i])){at=i;break}
+  if(at<0)return false;
   // якщо «суфлер» стоїть у самому тексті поруч, це читання, а не команда
   for(let i=Math.max(0,pos-4);i<Math.min(script.length,pos+8);i++)if(isWake(script[i]))return false;
   const rest=ws.slice(at+1,at+5);
@@ -381,9 +416,11 @@ function env(){
   log(`браузер ${br}, iOS ${(ua.match(/OS (\d+[_\d]*)/)||[,'?'])[1].replace(/_/g,'.')}, захищено ${window.isSecureContext}, розпізнавання ${SR?'є':'НЕМАЄ'}, getUserMedia ${navigator.mediaDevices?.getUserMedia?'є':'НЕМАЄ'}, мова ${conf.lang}`);
   navigator.permissions?.query({name:'microphone'}).then(p=>log('дозвіл мікрофона: '+p.state)).catch(()=>{});
 }
-function status(cls,msg){$('stat').className=cls;$('msg').textContent=msg}
+function status(cls,msg){$('stat').className=cls;$('msg').textContent=msg;$('mmsg').textContent=cls==='err'?msg:''}
+function showHeard(s){const t=s.trim().split(/\s+/).slice(-12).join(' ')||'—';$('heard').textContent=t;$('mheard').textContent=t}
+let sid=0,sink=s=>hear(s);
 function listen(){
-  clearTimeout(retry);
+  clearTimeout(retry);sid++;
   latest=null;
   const r=rec=new SR(),born=Date.now();let fatal=false;
   r.lang=conf.lang;r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
@@ -395,9 +432,9 @@ function listen(){
     if(fresh)requestAnimationFrame(()=>{
       const l=latest;latest=null;if(rec!==r||!l)return;
       let s='';for(const x of l)s+=' '+x[0].transcript;
-      $('heard').textContent=s.trim().split(/\s+/).slice(-12).join(' ')||'—';
+      showHeard(s);
       if(!r.logged){r.logged=1;log('перші слова: '+s.trim().slice(0,60))}
-      hear(s);
+      sink(s);
     });
   };
   r.onerror=e=>{
@@ -447,6 +484,115 @@ async function micTest(){
     setTimeout(()=>test&&test(),8000);
   }catch(err){log('мікрофон НЕ дано: '+err.name+' — '+err.message)}
 }
+/* ---------- Телефон як мікрофон: пряме зʼєднання WebRTC через PeerJS ---------- */
+const PFX='sufler-hf-',ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>ABC[b%ABC.length]).join('');
+const scripts={};
+function lib(url){return scripts[url]??=new Promise((ok,no)=>{const e=document.createElement('script');e.src=url;e.onload=ok;e.onerror=()=>{delete scripts[url];no(new Error('не завантажилось'))};document.head.append(e)})}
+const PEERJS='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',QRJS='https://unpkg.com/qrcode-generator@1.4.4/qrcode.js';
+let peer=null,remote=null,rsid=null,micMode=false,link=null,gen=0;
+const send=m=>{const c=micMode?link:remote;if(c?.open)try{c.send(m)}catch{}};
+// iPad: чекає телефон під своїм кодом
+let pcode=load('sufler.code',null)||newCode();save('sufler.code',pcode);
+function pstate(t){$('pstate').textContent=t}
+async function host(){
+  if(peer&&!peer.destroyed)return;
+  pstate('Підключаюсь до мережі…');
+  try{await lib(PEERJS)}catch{return pstate('Не вдалося завантажити зʼєднання. Перевір інтернет.')}
+  const p=peer=new Peer(PFX+pcode,{debug:0});
+  p.on('open',()=>{pstate(remote?.open?'Телефон підключено':'Чекаю телефон…');log('iPad чекає телефон, код '+pcode)});
+  p.on('connection',c=>{
+    c.on('open',()=>{
+      try{remote?.close()}catch{}
+      remote=c;rsid=null;save('sufler.paired',true);
+      pstate('Телефон підключено');log('телефон підключився');
+      c.send({t:'cfg',lang:conf.lang});send({t:'state',run:mode!=='stop',mode});
+      if(mode==='stop')status('on','Телефон підключено');
+    });
+    c.on('data',onRemote);
+    c.on('close',()=>{if(remote!==c)return;remote=null;pstate('Телефон відключився. Чекаю знову…');log('телефон відключився');
+      if(mode==='voice'&&!rec){stop();status('err','Телефон-мікрофон відключився')}});
+  });
+  p.on('disconnected',()=>setTimeout(()=>{if(peer===p&&!p.destroyed)p.reconnect()},2000));
+  p.on('error',e=>{log('зʼєднання: '+e.type);
+    if(e.type==='unavailable-id'){pstate('Код ще зайнятий, пробую ще раз…');p.destroy();peer=null;setTimeout(host,4000)}
+    else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'){pstate('Немає звʼязку, пробую ще…');p.destroy();peer=null;setTimeout(host,5000)}
+    else pstate('Помилка зʼєднання: '+e.type)});
+}
+function onRemote(m){
+  if(!m||typeof m!=='object')return;
+  if(m.t==='listen'){
+    if(m.on){if(!$('play').hidden&&!(mode==='voice'))start('voice')}
+    else if(mode==='voice'&&!rec)stop();
+  }
+  else if(m.t==='res'&&typeof m.s==='string'){
+    if(mode!=='voice'||rec||$('play').hidden)return;
+    if(m.sid!==rsid){if(rsid!==null){past=past.concat(live.slice(skip)).slice(-TAIL)}live=[];skip=0;rsid=m.sid}
+    showHeard(m.s);hear(m.s);
+  }
+  else if(m.t==='back'&&!$('play').hidden){jump(backFrom(sents,pos));vy=0;status('on','Назад на речення')}
+  else if(m.t==='top'&&!$('play').hidden){jump(0);vy=0}
+}
+async function openPair(){
+  $('pair').hidden=false;$('set').hidden=true;$('pcode').textContent=pcode;showCtl();
+  host();
+  const url=location.origin+location.pathname+'#mic-'+pcode;
+  try{await lib(QRJS);const q=qrcode(0,'M');q.addData(url);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:5,margin:0,scalable:true})}
+  catch{$('qr').textContent=''}
+}
+$('pbtn').onclick=openPair;
+$('pclose').onclick=()=>{$('pair').hidden=true};
+$('pnew').onclick=()=>{try{remote?.close()}catch{}remote=null;peer?.destroy();peer=null;pcode=newCode();save('sufler.code',pcode);openPair()};
+
+// Телефон: підключається до iPad, слухає й шле слова
+function mstate(t,cls=''){$('mstate').textContent=t;$('mstate').className='mstate '+cls}
+function mready(on){for(const b of ['mbig','mback','mtop'])$(b).disabled=!on}
+async function join(code){
+  code=(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(code.length!==6)return mstate('Код має 6 знаків','bad');
+  $('mcode').value=code;save('sufler.mcode',code);
+  const g=++gen;try{link?.close()}catch{}link=null;mready(false);
+  mstate('Підключаюсь…');
+  try{await lib(PEERJS)}catch{return mstate('Не вдалося завантажити зʼєднання. Перевір інтернет.','bad')}
+  if(g!==gen)return;
+  const p=new Peer({debug:0});
+  const again=(t,ms)=>{if(g!==gen)return;mstate(t,'bad');mready(false);setTimeout(()=>{if(g===gen){p.destroy();join(code)}},ms)};
+  p.on('open',()=>{
+    if(g!==gen)return p.destroy();
+    const c=p.connect(PFX+code,{reliable:true,serialization:'json'});
+    c.on('open',()=>{if(g!==gen)return;link=c;mstate('Підключено до iPad','ok');mready(true);if(mode==='voice')send({t:'listen',on:true})});
+    c.on('data',m=>{
+      if(m?.t==='cfg'&&typeof m.lang==='string'){conf.lang=m.lang}
+      if(m?.t==='start'&&mode!=='voice')micStart();
+      if(m?.t==='state'&&link===c)mstate(m.run?(m.mode==='voice'?'iPad: текст іде за голосом':'iPad: режим «Авто»'):'iPad: пауза','ok');
+    });
+    c.on('close',()=>{if(link===c){link=null;again('Звʼязок з iPad втрачено, перепідключаюсь…',2000)}});
+  });
+  p.on('error',e=>{log('зʼєднання: '+e.type);
+    again(e.type==='peer-unavailable'?'iPad не знайдено. На iPad: «Вигляд» → «Телефон як мікрофон».':'Немає звʼязку ('+e.type+'), пробую ще…',4000)});
+}
+function micStart(){
+  if(!SR)return status('err','Цей браузер не розпізнає голос. Відкрий сторінку в Safari.');
+  mode='voice';past=[];live=[];skip=0;fails=0;okRuns=0;softFails=0;
+  listen();buttons();awake();send({t:'listen',on:true});
+}
+let micCode='';
+function openMic(code){
+  const c0=(code||load('sufler.mcode','')).toUpperCase();
+  if(micMode&&c0&&c0===micCode)return;
+  micCode=c0;micMode=true;sink=s=>send({t:'res',s,sid});
+  $('edit').hidden=true;$('play').hidden=true;$('mic').hidden=false;
+  if(c0)join(c0);else $('mcode').focus();
+}
+$('mjoin').onclick=()=>{micCode=$('mcode').value.toUpperCase();join(micCode)};
+$('mcode').onkeydown=e=>{if(e.key==='Enter')join($('mcode').value)};
+$('mbig').onclick=()=>mode==='voice'?stop():micStart();
+$('mback').onclick=()=>send({t:'back'});
+$('mtop').onclick=()=>send({t:'top'});
+$('imic').onclick=()=>{location.hash='mic'};
+function route(){const h=location.hash.match(/^#mic(?:-([A-Za-z0-9]{6}))?$/);if(h)openMic(h[1])}
+addEventListener('hashchange',route);
+
 let lock=null;
 async function awake(){try{lock=await navigator.wakeLock?.request('screen')}catch{}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('play').hidden)awake()});
@@ -454,19 +600,23 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('play'
 function start(m){
   stop();
   if(m==='voice')log('старт у режимі «Голос»');
-  if(m==='voice'&&!SR)return status('err','Цей браузер не розпізнає голос. Відкрий сторінку в Safari на iPad.');
+  if(m==='voice'&&!SR&&!remote?.open)return status('err','Цей браузер не розпізнає голос. Відкрий сторінку в Safari на iPad.');
   if(pos>=script.length)setPos(0);
   mode=m;carry=0;past=[];live=[];skip=0;fails=0;okRuns=0;softFails=0;
-  if(m==='voice'){status('','Вмикаю мікрофон…');listen()}else status('on','Авто');
+  if(m==='voice'&&remote?.open){status('on','Слухає телефон');send({t:'start'})}
+  else if(m==='voice'){status('','Вмикаю мікрофон…');listen()}else status('on','Авто');
   buttons();awake();showCtl();
 }
 function stop(){
   mode='stop';clearTimeout(retry);
   const r=rec;rec=null;latest=null;if(r)try{r.abort()}catch{}
   status('','Пауза');buttons();showCtl();
+  if(micMode)send({t:'listen',on:false});
 }
 function buttons(){
   const run=mode!=='stop';
+  if(micMode){$('mbig').textContent=run?'Стоп':'Слухати';$('mbig').classList.toggle('on',run);return}
+  send({t:'state',run,mode});
   $('pp').innerHTML=run?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>Пауза':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>Старт';
   $('fab').innerHTML=run?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>';
   $('fab').setAttribute('aria-label',run?'Пауза':'Старт');
@@ -500,6 +650,7 @@ $('go').onclick=()=>{
   $('edit').hidden=true;$('play').hidden=false;
   painted=-1;build();layout();setPos(0);y=0;vy=0;$('body').style.transform='';$('view').scrollTop=0;stop();
   last=performance.now();requestAnimationFrame(frame);
+  if(load('sufler.paired',false))host();
 };
 $('back').onclick=()=>{stop();lock?.release?.();lock=null;$('play').hidden=true;$('edit').hidden=false};
 addEventListener('resize',()=>{if(!$('play').hidden)layout()});
@@ -512,7 +663,7 @@ addEventListener('keydown',e=>{ // клавіатура або Bluetooth-пул�
   else if(k==='Escape')$('back').click();
 });
 if(!SR)conf.mode='auto';
-buttons();showDoc();env();
+buttons();showDoc();env();route();
 if(/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent)){ // на iPad голос надійно працює лише в Safari
   const w=document.createElement('div');
   w.textContent='Голос на iPad працює лише в Safari. Скопіюй адресу цієї сторінки й відкрий її в Safari.';
