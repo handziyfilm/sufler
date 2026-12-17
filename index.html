@@ -105,7 +105,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
       <label>Розмір тексту<input id="fs" type="range" min="28" max="140" step="2"></label>
       <label>Поля з боків<input id="pad" type="range" min="2" max="32"></label>
       <label>Висота лінії читання<input id="line" type="range" min="10" max="70"></label>
-      <label>Швидкість без голосу<input id="speed" type="range" min="40" max="260" step="5"></label>
+      <label>Швидкість «Авто»<input id="speed" type="range" min="40" max="260" step="5"></label>
       <label>Плавність руху<input id="smooth" type="range" min="1" max="10"></label>
       <label>Випередження голосу<input id="lead" type="range" min="0" max="20"></label>
       <label class="chk"><input id="mir" type="checkbox">Дзеркало (для скла)</label>
@@ -116,7 +116,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
     <button id="back">Текст</button>
     <button id="top">На початок</button>
     <button id="pp" class="main"></button>
-    <div class="seg" role="group" aria-label="Режим"><button id="mVoice">Голос</button><button id="mAuto">Рівно</button></div>
+    <div class="seg" role="group" aria-label="Режим"><button id="mVoice">Голос</button><button id="mAuto">Авто</button></div>
     <button id="opt" aria-expanded="false">Вигляд</button>
   </div>
 </section>
@@ -457,7 +457,7 @@ function start(m){
   if(m==='voice'&&!SR)return status('err','Цей браузер не розпізнає голос. Відкрий сторінку в Safari на iPad.');
   if(pos>=script.length)setPos(0);
   mode=m;carry=0;past=[];live=[];skip=0;fails=0;okRuns=0;softFails=0;
-  if(m==='voice'){status('','Вмикаю мікрофон…');listen()}else status('on','Рівна швидкість');
+  if(m==='voice'){status('','Вмикаю мікрофон…');listen()}else status('on','Авто');
   buttons();awake();showCtl();
 }
 function stop(){
