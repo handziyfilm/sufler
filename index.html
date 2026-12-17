@@ -33,6 +33,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 #body .now{color:var(--acc)}
 #body .note{color:#7fb4ff;font-weight:400;font-size:.7em}
 .mirror #view{transform:scaleX(-1)}
+.mirror #mark{left:auto;right:0;transform:translateY(-50%) scaleX(-1)}
+.mirror #bar{left:auto;right:0}
 #mark{position:absolute;left:0;top:var(--line);width:0;height:0;border:14px solid transparent;border-left:20px solid var(--acc);transform:translateY(-50%);pointer-events:none}
 #bar{position:absolute;left:0;top:0;height:4px;background:var(--acc);width:0}
 #ctl{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:10px;border-radius:18px;background:rgba(28,28,28,.94);transition:opacity .3s}
@@ -183,7 +185,7 @@ button:disabled{opacity:.4}
       <label>Випередження голосу<input id="lead" type="range" min="0" max="20"></label>
       <label class="chk"><input id="mir" type="checkbox">Дзеркало (для скла)</label>
       <label class="chk"><input id="cmds" type="checkbox">Голосові команди</label>
-      <p class="help ver">Версія 18.12 · 7</p>
+      <p class="help ver">Версія 18.12 · 8</p>
       <p class="help">Скажи «<b>суфлер, назад</b>» (можна й «шофер, назад») — на початок речення; «<b>суфлер, назад, назад</b>» — на два речення; «<b>суфлер, абзац назад</b>» — на попередній абзац; «<b>суфлер, на початок</b>» — на початок тексту.</p>
     </div>
     <button id="back">Текст</button>
