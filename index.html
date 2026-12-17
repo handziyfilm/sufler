@@ -33,10 +33,11 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 #bar{position:absolute;left:0;top:0;height:4px;background:var(--acc);width:0}
 #ctl{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:10px;border-radius:18px;background:rgba(28,28,28,.94);transition:opacity .3s}
 #ctl.off{opacity:0;pointer-events:none}
-#set{flex-basis:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 20px;padding:6px 8px}
+#set{flex-basis:100%;max-height:min(60vh,520px);overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 20px;padding:6px 8px}
 #set label{display:flex;flex-direction:column;font-size:15px;color:#ccc}
 #set input[type=range]{height:40px;accent-color:var(--acc);width:100%}
 #set .help{grid-column:1/-1;margin:0;font-size:15px;color:#bbb}
+#set .tools{grid-column:1/-1}
 #set label.chk{flex-direction:row;align-items:center;gap:10px;min-height:48px}
 #set .chk input{width:24px;height:24px;accent-color:var(--acc)}
 #stat{position:absolute;right:16px;top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:rgba(28,28,28,.85);font-size:15px;max-width:70%;pointer-events:none}
@@ -45,6 +46,18 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 #diag pre{white-space:pre-wrap;margin:8px 0 0;font:13px/1.45 ui-monospace,Menlo,monospace;color:#cfcfcf}
 #lvl{height:14px;border-radius:7px;background:#333;margin:10px 0;overflow:hidden}#lvl b{display:block;height:100%;width:0;background:#38d05f}
 #heard{color:#9fe0a8}
+@media (max-width:600px),(max-height:500px){
+  #ctl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));left:8px;right:8px;width:auto;max-width:none;transform:none;gap:6px;padding:8px}
+  #ctl button{min-height:44px;padding:0 6px;font-size:15px;border-radius:10px}
+  #set{grid-column:1/-1;padding:4px 2px;gap:2px 12px}
+  #voice,#auto{grid-column:span 3}
+  #back,#top,#opt{grid-column:span 2}
+  #voice{order:1}#auto{order:2}#back{order:3}#top{order:4}#opt{order:5}#set{order:0}
+  #edit{padding-left:12px;padding-right:12px}
+  #text{font-size:19px;padding:14px}
+  #title{font-size:21px}
+  #stat{font-size:13px;right:8px}
+}
 #stat.on i{background:#38d05f}#stat.err i{background:#ff4b3e}
 </style></head><body>
 
@@ -83,6 +96,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
       <label>Випередження голосу<input id="lead" type="range" min="0" max="20"></label>
       <label class="chk"><input id="mir" type="checkbox">Дзеркало (для скла)</label>
       <label class="chk"><input id="cmds" type="checkbox">Голосові команди</label>
+      <div class="row tools"><button id="full">На весь екран</button><button id="dbtn">Перевірка голосу</button></div>
       <p class="help">Скажи «<b>суфлер, назад</b>» (можна й «шофер, назад») — на початок речення; «<b>суфлер, назад, назад</b>» — на два речення; «<b>суфлер, абзац назад</b>» — на попередній абзац; «<b>суфлер, на початок</b>» — на початок тексту.</p>
     </div>
     <button id="back">Текст</button>
@@ -90,8 +104,6 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
     <button id="voice" class="main">Слухати голос</button>
     <button id="auto">Рівна швидкість</button>
     <button id="opt" aria-expanded="false">Вигляд</button>
-    <button id="full">На весь екран</button>
-    <button id="dbtn">Перевірка</button>
   </div>
 </section>
 
@@ -153,7 +165,8 @@ const SAMPLE='Привіт! Це твій суфлер. Натисни «Слу�
 let docs=load('sufler.docs',null);
 if(!Array.isArray(docs)||!docs.length)docs=[{id:1,title:'Приклад',text:SAMPLE}];
 let curId=load('sufler.cur',docs[0].id);
-const conf={fs:64,pad:8,line:35,speed:130,lead:7,smooth:5,cmds:true,mir:false,lang:'uk-UA',...load('sufler.conf',{})};
+const W=Math.min(innerWidth,innerHeight*1.6);
+const conf={fs:Math.round(Math.max(30,Math.min(64,W*.09))),pad:W<600?5:8,line:35,speed:130,lead:7,smooth:5,cmds:true,mir:false,lang:'uk-UA',...load('sufler.conf',{})};
 const doc=()=>docs.find(d=>d.id===curId)||docs[0];
 
 function drawList(){
