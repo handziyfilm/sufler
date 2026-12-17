@@ -70,7 +70,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .octl .seg{display:flex}
 #mic{max-width:640px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;gap:14px;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));overflow-y:auto}
 #mic h1{margin:0;font-size:30px;line-height:1.1}
-#mic .small{color:#aaa;font-size:15px;margin:0}#mic a{color:var(--acc)}
+#mic .small{color:#aaa;font-size:15px;margin:0}
+#mlog{white-space:pre-wrap;font:12px/1.4 ui-monospace,Menlo,monospace;color:#bbb;max-height:40vh;overflow:auto}#mic a{color:var(--acc)}
 #mcode{flex:1 1 150px;min-height:52px;padding:0 14px;border:0;border-radius:12px;background:var(--panel);font:700 26px ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase}
 .mstate{margin:0;font-size:18px}.mstate.ok{color:#38d05f}.mstate.bad{color:#ff7a70}
 .big{flex:1 1 auto;min-height:180px;font-size:34px;border-radius:24px}
@@ -114,6 +115,7 @@ button:disabled{opacity:.4}
   <div class="row mrow"><button id="mback" disabled>Назад на речення</button><button id="mtop" disabled>На початок</button></div>
   <p class="heard">Чую: <span id="mheard">—</span></p>
   <p id="mmsg" class="small"></p>
+  <details class="small"><summary>Журнал</summary><pre id="mlog"></pre></details>
   <p class="small"><a href="./" id="mexit">Відкрити звичайний суфлер</a></p>
 </section>
 
@@ -181,7 +183,7 @@ button:disabled{opacity:.4}
       <label>Випередження голосу<input id="lead" type="range" min="0" max="20"></label>
       <label class="chk"><input id="mir" type="checkbox">Дзеркало (для скла)</label>
       <label class="chk"><input id="cmds" type="checkbox">Голосові команди</label>
-      <p class="help ver">Версія 18.12 · 5</p>
+      <p class="help ver">Версія 18.12 · 6</p>
       <p class="help">Скажи «<b>суфлер, назад</b>» (можна й «шофер, назад») — на початок речення; «<b>суфлер, назад, назад</b>» — на два речення; «<b>суфлер, абзац назад</b>» — на попередній абзац; «<b>суфлер, на початок</b>» — на початок тексту.</p>
     </div>
     <button id="back">Текст</button>
@@ -453,6 +455,7 @@ function log(m){
   const t=new Date(),ts=t.toLocaleTimeString('uk-UA')+'.'+String(t.getMilliseconds()).padStart(3,'0').slice(0,1);
   logLines.push(ts+'  '+m);if(logLines.length>80)logLines.shift();
   if(!$('diag').hidden)$('log').textContent=logLines.slice().reverse().join('\n');
+  if(micMode)$('mlog').textContent=logLines.slice(-30).reverse().join('\n');
 }
 function env(){
   const ua=navigator.userAgent,br=/CriOS/.test(ua)?'Chrome':/FxiOS/.test(ua)?'Firefox':/EdgiOS/.test(ua)?'Edge':/Safari/.test(ua)?'Safari':'інший';
@@ -468,11 +471,11 @@ function listen(){
   const r=rec=new SR(),born=Date.now();let fatal=false;
   r.lang=conf.lang;r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
   for(const ev of ['audiostart','soundstart','speechstart','speechend','soundend','audioend','nomatch'])r.addEventListener(ev,()=>log('подія '+ev));
-  r.onstart=()=>{log('розпізнавання почалось');if(rec===r){okRuns++;lastHeard=Date.now();status('on','Слухаю')}};
+  r.onstart=()=>{r.began=true;log('розпізнавання почалось');if(rec===r){okRuns++;lastHeard=Date.now();status('on','Слухаю')}};
   r.onresult=e=>{
     if(rec!==r)return;fails=0;
     const fresh=!latest;latest=e.results;
-    if(fresh)requestAnimationFrame(()=>{
+    if(fresh)(micMode?f=>setTimeout(f,40):requestAnimationFrame)(()=>{
       const l=latest;latest=null;if(rec!==r||!l)return;
       let s='';for(const x of l)s+=' '+x[0].transcript;
       showHeard(s);
@@ -501,6 +504,13 @@ function listen(){
     retry=setTimeout(()=>{if(mode==='voice')listen()},Math.min(4000,100+fails*500));
   };
   log('запускаю розпізнавання');
+  setTimeout(()=>{ // iOS інколи мовчки ігнорує перезапуск без дотику до екрана
+    if(rec!==r||r.began)return;
+    log('розпізнавання не стартувало за 4 с');try{r.abort()}catch{}
+    rec=null;clearTimeout(retry);
+    if(micMode){mode='stop';buttons();status('err','Телефон перестав слухати. Натисни «Слухати».')}
+    else{stop();status('err','Мікрофон перестав слухати. Натисни «Старт».')}
+  },4000);
   try{r.start()}catch(err){log('start() впав: '+err.name+' '+err.message);stop();status('err','Розпізнавання не запустилося: '+err.message)}
 }
 setInterval(()=>{ // якщо сеанс завис і мовчить, перезапускаємо
@@ -554,7 +564,7 @@ async function host(){
   p.on('connection',c=>{
     c.on('data',m=>{
       if(m?.t==='hello'){
-        if(m.role==='mic'){if(micConn&&micConn!==c)try{micConn.close()}catch{};micConn=c;rsid=null;put(c,{t:'cfg',lang:conf.lang})}
+        if(m.role==='mic'){if(micConn&&micConn!==c)try{micConn.close()}catch{};micConn=c;rsid=null;put(c,{t:'cfg',lang:conf.lang});if(mode==='voice'){dropLocal();put(c,{t:'start'})}}
         else{ops.add(c);if(!$('play').hidden&&script.length)put(c,{t:'doc',text:doc().text,title:doc().title});posSent=-1}
         c.role=m.role;save('sufler.paired',true);
         put(c,stateMsg());put(c,{t:'pos',p:painted});
@@ -576,15 +586,20 @@ async function host(){
     else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'){pstate('Немає звʼязку, пробую ще…');p.destroy();peer=null;setTimeout(host,5000)}
     else pstate('Помилка зʼєднання: '+e.type)});
 }
+function dropLocal(){ // iPad перестає слухати сам, бо слова дає телефон
+  if(!rec)return;const r=rec;rec=null;latest=null;clearTimeout(retry);try{r.abort()}catch{}
+  log('власний мікрофон iPad вимкнено: слухає телефон');status('on','Слухає телефон');
+}
 function onRemote(m,c){
   if(!m||typeof m!=='object')return;
   const onScreen=!$('play').hidden;
   if(c===micConn&&m.t==='listen'){
-    if(m.on){if(onScreen&&mode!=='voice')start('voice')}
+    if(m.on){if(onScreen&&mode!=='voice')start('voice');else dropLocal()}
     else if(mode==='voice'&&!rec)stop();
   }
   else if(c===micConn&&m.t==='res'&&typeof m.s==='string'){
-    if(mode!=='voice'||rec||!onScreen)return;
+    if(mode!=='voice'||!onScreen)return;
+    dropLocal();
     if(m.sid!==rsid){if(rsid!==null){past=past.concat(live.slice(skip)).slice(-TAIL)}live=[];skip=0;rsid=m.sid}
     showHeard(m.s);hear(m.s);
   }
