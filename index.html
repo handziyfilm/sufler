@@ -83,7 +83,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
       <label>Випередження голосу<input id="lead" type="range" min="0" max="20"></label>
       <label class="chk"><input id="mir" type="checkbox">Дзеркало (для скла)</label>
       <label class="chk"><input id="cmds" type="checkbox">Голосові команди</label>
-      <p class="help">Скажи «<b>суфлер, назад</b>» — на початок речення; «<b>суфлер, назад, назад</b>» — на два речення; «<b>суфлер, абзац назад</b>» — на попередній абзац; «<b>суфлер, на початок</b>» — на початок тексту.</p>
+      <p class="help">Скажи «<b>суфлер, назад</b>» (можна й «шофер, назад») — на початок речення; «<b>суфлер, назад, назад</b>» — на два речення; «<b>суфлер, абзац назад</b>» — на попередній абзац; «<b>суфлер, на початок</b>» — на початок тексту.</p>
     </div>
     <button id="back">Текст</button>
     <button id="top">На початок</button>
@@ -306,7 +306,8 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let okRuns=0,softFails=0,latest=null,rec=null,past=[],live=[],skip=0,lastHeard=0,fails=0,retry=0;
 function forget(){past=[];skip=live.length}
 /* ---------- Голосові команди: «суфлер, назад» ---------- */
-const WAKE=['суфлер','суфлере','суфлеру','суфлєр','суфлёр'];
+// «шофер» — так розпізнавання часто чує «суфлер»
+const WAKE=['суфлер','суфлере','суфлеру','суфлєр','суфлёр','шофер','шофере','шоферу','шофера'];
 const isWake=w=>w.length>=5&&WAKE.some(k=>sim(w,k)>=.7);
 let cmdAt=0;
 // на початок речення (або попереднього, якщо щойно почав); на початок абзацу
