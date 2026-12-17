@@ -41,7 +41,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 #set label{display:flex;flex-direction:column;font-size:15px;color:#ccc}
 #set input[type=range]{height:40px;accent-color:var(--acc);width:100%}
 #set .help{grid-column:1/-1;margin:0;font-size:15px;color:#bbb}
-#set .tools{grid-column:1/-1}
+#set .tools{grid-column:1/-1;margin-bottom:6px}
+#set .ver{color:#777;font-size:13px}
 #set label.chk{flex-direction:row;align-items:center;gap:10px;min-height:48px}
 #set .chk input{width:24px;height:24px;accent-color:var(--acc)}
 #stat{position:absolute;right:16px;top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:rgba(28,28,28,.85);font-size:15px;max-width:70%;pointer-events:none}
@@ -111,6 +112,7 @@ button:disabled{opacity:.4}
     <button id="imp">Відкрити .txt</button><input id="file" type="file" accept=".txt,text/plain" hidden>
     <select id="lang" aria-label="Мова голосу"><option value="uk-UA">Українська</option><option value="en-US">English</option><option value="pl-PL">Polski</option></select>
     <span id="hint" class="grow"></span>
+    <button id="ipair">Підключити телефон</button>
     <button id="imic">Я мікрофон</button>
     <button id="go" class="main">До суфлера</button>
   </div>
@@ -136,6 +138,7 @@ button:disabled{opacity:.4}
   <button id="fab" hidden></button>
   <div id="ctl">
     <div id="set" hidden>
+      <div class="row tools"><button id="pbtn" class="main">Телефон як мікрофон</button><button id="full">На весь екран</button><button id="dbtn">Перевірка голосу</button></div>
       <label>Розмір тексту<input id="fs" type="range" min="28" max="140" step="2"></label>
       <label>Поля з боків<input id="pad" type="range" min="2" max="32"></label>
       <label>Висота лінії читання<input id="line" type="range" min="10" max="70"></label>
@@ -144,14 +147,14 @@ button:disabled{opacity:.4}
       <label>Випередження голосу<input id="lead" type="range" min="0" max="20"></label>
       <label class="chk"><input id="mir" type="checkbox">Дзеркало (для скла)</label>
       <label class="chk"><input id="cmds" type="checkbox">Голосові команди</label>
-      <div class="row tools"><button id="pbtn">Телефон як мікрофон</button><button id="full">На весь екран</button><button id="dbtn">Перевірка голосу</button></div>
+      <p class="help ver">Версія 18.12 · 3</p>
       <p class="help">Скажи «<b>суфлер, назад</b>» (можна й «шофер, назад») — на початок речення; «<b>суфлер, назад, назад</b>» — на два речення; «<b>суфлер, абзац назад</b>» — на попередній абзац; «<b>суфлер, на початок</b>» — на початок тексту.</p>
     </div>
     <button id="back">Текст</button>
     <button id="top">На початок</button>
     <button id="pp" class="main"></button>
     <div class="seg" role="group" aria-label="Режим"><button id="mVoice">Голос</button><button id="mAuto">Авто</button></div>
-    <button id="opt" aria-expanded="false">Вигляд</button>
+    <button id="opt" aria-expanded="false">Налаштування</button>
   </div>
 </section>
 
@@ -541,6 +544,7 @@ async function openPair(){
   catch{$('qr').textContent=''}
 }
 $('pbtn').onclick=openPair;
+$('ipair').onclick=()=>{$('go').click();if(!$('play').hidden)openPair()};
 $('pclose').onclick=()=>{$('pair').hidden=true};
 $('pnew').onclick=()=>{try{remote?.close()}catch{}remote=null;peer?.destroy();peer=null;pcode=newCode();save('sufler.code',pcode);openPair()};
 
@@ -569,7 +573,7 @@ async function join(code){
     c.on('close',()=>{if(link===c){link=null;again('Звʼязок з iPad втрачено, перепідключаюсь…',2000)}});
   });
   p.on('error',e=>{log('зʼєднання: '+e.type);
-    again(e.type==='peer-unavailable'?'iPad не знайдено. На iPad: «Вигляд» → «Телефон як мікрофон».':'Немає звʼязку ('+e.type+'), пробую ще…',4000)});
+    again(e.type==='peer-unavailable'?'iPad не знайдено. На iPad: «Налаштування» → «Телефон як мікрофон».':'Немає звʼязку ('+e.type+'), пробую ще…',4000)});
 }
 function micStart(){
   if(!SR)return status('err','Цей браузер не розпізнає голос. Відкрий сторінку в Safari.');
