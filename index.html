@@ -18,7 +18,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 #list{flex:0 1 260px}
 #text{flex:1;resize:none;padding:18px;border:0;border-radius:14px;background:var(--panel);font-size:22px;line-height:1.5}
 #hint{color:#aaa;font-size:15px}
-.grow{flex:1}
+.grow{flex:1 1 220px}
 /* суфлер */
 #play{position:fixed;inset:0}
 #view{position:absolute;inset:0;overflow-y:scroll;-webkit-overflow-scrolling:touch;scrollbar-width:none}
@@ -36,6 +36,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 #set{flex-basis:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 20px;padding:6px 8px}
 #set label{display:flex;flex-direction:column;font-size:15px;color:#ccc}
 #set input[type=range]{height:40px;accent-color:var(--acc);width:100%}
+#set .help{grid-column:1/-1;margin:0;font-size:15px;color:#bbb}
 #set label.chk{flex-direction:row;align-items:center;gap:10px;min-height:48px}
 #set .chk input{width:24px;height:24px;accent-color:var(--acc)}
 #stat{position:absolute;right:16px;top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:rgba(28,28,28,.85);font-size:15px;max-width:70%;pointer-events:none}
@@ -81,6 +82,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
       <label>Плавність руху<input id="smooth" type="range" min="1" max="10"></label>
       <label>Випередження голосу<input id="lead" type="range" min="0" max="20"></label>
       <label class="chk"><input id="mir" type="checkbox">Дзеркало (для скла)</label>
+      <label class="chk"><input id="cmds" type="checkbox">Голосові команди</label>
+      <p class="help">Скажи «<b>суфлер, назад</b>» — на початок речення; «<b>суфлер, назад, назад</b>» — на два речення; «<b>суфлер, абзац назад</b>» — на попередній абзац; «<b>суфлер, на початок</b>» — на початок тексту.</p>
     </div>
     <button id="back">Текст</button>
     <button id="top">На початок</button>
@@ -150,7 +153,7 @@ const SAMPLE='Привіт! Це твій суфлер. Натисни «Слу�
 let docs=load('sufler.docs',null);
 if(!Array.isArray(docs)||!docs.length)docs=[{id:1,title:'Приклад',text:SAMPLE}];
 let curId=load('sufler.cur',docs[0].id);
-const conf={fs:64,pad:8,line:35,speed:130,lead:7,smooth:5,mir:false,lang:'uk-UA',...load('sufler.conf',{})};
+const conf={fs:64,pad:8,line:35,speed:130,lead:7,smooth:5,cmds:true,mir:false,lang:'uk-UA',...load('sufler.conf',{})};
 const doc=()=>docs.find(d=>d.id===curId)||docs[0];
 
 function drawList(){
@@ -181,9 +184,9 @@ $('file').onchange=async()=>{const f=$('file').files[0];if(f)add(f.name.replace(
 /* ---------- Екран суфлера ---------- */
 let script=[],spans=[],pos=0,y=0,mode='stop',touching=false,hideT=0;
 function build(){
-  script=[];spans=[];const out=[];
+  script=[];spans=[];sents=[];paras=[];const out=[];let newSent=true;
   for(const line of doc().text.split('\n')){
-    const p=document.createElement('p');
+    const p=document.createElement('p');newSent=true;let newPara=true;
     for(const part of line.split(/(\[[^\]]*\])/)){
       if(/^\[.*\]$/.test(part)){const s=document.createElement('span');s.className='note';s.textContent=part;p.append(s);continue}
       for(const tok of part.split(/(\s+|(?<=[\p{L}\p{N}])[-–—](?=[\p{L}\p{N}]))/u)){
@@ -192,15 +195,19 @@ function build(){
         if(!w){
           const q=document.createElement('span');q.textContent=tok;p.append(q);
           if(tok.trim()&&p.contains(spans.at(-1)))spans.at(-1).tail=q;   // тире сіріє разом зі словом
+          if(/[.!?…]/.test(tok))newSent=true;
           continue}
+        if(newSent){sents.push(script.length);newSent=false}
+        if(newPara){paras.push(script.length);newPara=false}
         const s=document.createElement('span');s.textContent=tok;s.dataset.i=script.length;script.push(w);spans.push(s);p.append(s);
+        if(/[.!?…][»"”')\]]*$/.test(tok))newSent=true;
       }
     }
     out.push(p);
   }
   $('body').replaceChildren(...out);
 }
-let painted=0,v=0,trail=[],pace=2.2,moveAt=0;
+let sents=[],paras=[],painted=0,v=0,trail=[],pace=2.2,moveAt=0;
 function paint(p){
   if(p===painted)return;
   const a=Math.min(painted,p),b=Math.max(painted,p);
@@ -298,10 +305,40 @@ function showCtl(on=true){
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let okRuns=0,softFails=0,latest=null,rec=null,past=[],live=[],skip=0,lastHeard=0,fails=0,retry=0;
 function forget(){past=[];skip=live.length}
+/* ---------- Голосові команди: «суфлер, назад» ---------- */
+const WAKE=['суфлер','суфлере','суфлеру','суфлєр','суфлёр'];
+const isWake=w=>w.length>=5&&WAKE.some(k=>sim(w,k)>=.7);
+let cmdAt=0;
+// на початок речення (або попереднього, якщо щойно почав); на початок абзацу
+function backFrom(list,p){
+  let i=list.length-1;while(i>0&&list[i]>p)i--;
+  if(p-list[i]<=2&&i>0)i--;
+  return list[i]??0;
+}
+function command(ws){
+  if(!conf.cmds||Date.now()-cmdAt<1500)return false;
+  const at=ws.findIndex(isWake);if(at<0)return false;
+  // якщо «суфлер» стоїть у самому тексті поруч, це читання, а не команда
+  for(let i=Math.max(0,pos-4);i<Math.min(script.length,pos+8);i++)if(isWake(script[i]))return false;
+  const rest=ws.slice(at+1,at+5);
+  let target=null,what='';
+  if(rest.some(w=>/^(початок|початку|спочатку|наново|заново)$/.test(w))){target=0;what='На початок тексту'}
+  else if(rest.some(w=>w.startsWith('абзац'))){
+    target=pos;const n=Math.max(1,rest.filter(w=>sim(w,'назад')).length);
+    for(let k=0;k<n;k++)target=backFrom(paras,target);what='Абзац назад'}
+  else{
+    const n=rest.filter(w=>sim(w,'назад')>=.75).length;if(!n)return false;
+    target=pos;for(let k=0;k<n;k++)target=backFrom(sents,target);what=n>1?`Назад на ${n} речення`:'Назад на речення'}
+  cmdAt=Date.now();log('команда: '+what+' → слово '+target);
+  jump(target);vy=0;
+  status('on',what);setTimeout(()=>{if(mode==='voice'&&$('msg').textContent===what)status('on','Слухаю')},1800);
+  return true;
+}
 function hear(text){
   live=words(text);lastHeard=Date.now();
   if(live.length<skip)skip=live.length;
   if(touching)return;
+  if(command(live.slice(skip)))return;
   voicePos(locate(script,pos,past.concat(live.slice(Math.max(skip,live.length-TAIL)))));
 }
 const logLines=[];
@@ -412,6 +449,7 @@ $('auto').onclick=()=>mode==='auto'?stop():start('auto');
 $('top').onclick=()=>{jump(0);showCtl()};
 $('opt').onclick=()=>{$('set').hidden=!$('set').hidden;$('opt').setAttribute('aria-expanded',!$('set').hidden);showCtl()};
 for(const k of ['fs','pad','line','speed','lead','smooth']){$(k).value=conf[k];$(k).oninput=()=>{conf[k]=+$(k).value;layout();save('sufler.conf',conf)}}
+$('cmds').checked=conf.cmds;$('cmds').onchange=()=>{conf.cmds=$('cmds').checked;save('sufler.conf',conf)};
 $('mir').checked=conf.mir;$('mir').onchange=()=>{conf.mir=$('mir').checked;layout();save('sufler.conf',conf)};
 $('lang').value=conf.lang;$('lang').onchange=()=>{conf.lang=$('lang').value;save('sufler.conf',conf)};
 $('full').hidden=!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen);
