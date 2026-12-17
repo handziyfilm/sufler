@@ -50,14 +50,23 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   #ctl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));left:8px;right:8px;width:auto;max-width:none;transform:none;gap:6px;padding:8px}
   #ctl button{min-height:44px;padding:0 6px;font-size:15px;border-radius:10px}
   #set{grid-column:1/-1;padding:4px 2px;gap:2px 12px}
-  #voice,#auto{grid-column:span 3}
+  #pp,.seg{grid-column:span 3}
+  #pp{min-width:0}
+  .seg button{flex:1;padding:0 4px}
   #back,#top,#opt{grid-column:span 2}
-  #voice{order:1}#auto{order:2}#back{order:3}#top{order:4}#opt{order:5}#set{order:0}
+  #pp{order:1}.seg{order:2}#back{order:3}#top{order:4}#opt{order:5}#set{order:0}
   #edit{padding-left:12px;padding-right:12px}
   #text{font-size:19px;padding:14px}
   #title{font-size:21px}
   #stat{font-size:13px;right:8px}
 }
+#ctl svg,#fab svg{width:20px;height:20px;fill:currentColor;vertical-align:-4px;margin-right:6px}
+#pp{min-width:150px}
+.seg{display:flex;border-radius:12px;overflow:hidden;background:#2c2c2c}
+.seg button{border-radius:0;background:none;color:#aaa}
+.seg button[aria-pressed=true]{background:#4a4a4a;color:#fff}
+#fab{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:64px;height:64px;padding:0;border-radius:50%;background:rgba(40,40,40,.8);color:#fff;z-index:4}
+#fab svg{width:28px;height:28px;margin:0}
 #stat.on i{background:#38d05f}#stat.err i{background:#ff4b3e}
 </style></head><body>
 
@@ -86,6 +95,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
     <div>Чую: <span id="heard">—</span></div>
     <pre id="log"></pre>
   </div>
+  <button id="fab" hidden></button>
   <div id="ctl">
     <div id="set" hidden>
       <label>Розмір тексту<input id="fs" type="range" min="28" max="140" step="2"></label>
@@ -101,8 +111,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
     </div>
     <button id="back">Текст</button>
     <button id="top">На початок</button>
-    <button id="voice" class="main">Слухати голос</button>
-    <button id="auto">Рівна швидкість</button>
+    <button id="pp" class="main"></button>
+    <div class="seg" role="group" aria-label="Режим"><button id="mVoice">Голос</button><button id="mAuto">Рівно</button></div>
     <button id="opt" aria-expanded="false">Вигляд</button>
   </div>
 </section>
@@ -161,12 +171,12 @@ function locate(script,pos,heard){
 const $=id=>document.getElementById(id);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{$('hint').textContent='Не вдалося зберегти: пам’ять браузера недоступна';return false}};
-const SAMPLE='Привіт! Це твій суфлер. Натисни «Слухати голос» і просто читай уголос.\n\nТекст сам іде за тобою. Говориш повільно — він чекає. Говориш швидше — він наздоганяє.\n\n[пауза, усмішка]\n\nЯкщо ти зупинився або сказав щось від себе, текст стоїть на місці. А якщо повернувся на фразу назад, щоб перечитати дубль, суфлер повернеться разом із тобою.\n\nТоркнися будь-якого слова, щоб почати саме з нього.';
+const SAMPLE='Привіт! Це твій суфлер. Натисни «Старт» і просто читай уголос.\n\nТекст сам іде за тобою. Говориш повільно — він чекає. Говориш швидше — він наздоганяє.\n\n[пауза, усмішка]\n\nЯкщо ти зупинився або сказав щось від себе, текст стоїть на місці. А якщо повернувся на фразу назад, щоб перечитати дубль, суфлер повернеться разом із тобою.\n\nТоркнися будь-якого слова, щоб почати саме з нього.';
 let docs=load('sufler.docs',null);
 if(!Array.isArray(docs)||!docs.length)docs=[{id:1,title:'Приклад',text:SAMPLE}];
 let curId=load('sufler.cur',docs[0].id);
 const W=Math.min(innerWidth,innerHeight*1.6);
-const conf={fs:Math.round(Math.max(30,Math.min(64,W*.09))),pad:W<600?5:8,line:35,speed:130,lead:7,smooth:5,cmds:true,mir:false,lang:'uk-UA',...load('sufler.conf',{})};
+const conf={fs:Math.round(Math.max(30,Math.min(64,W*.09))),pad:W<600?5:8,line:35,speed:130,lead:7,smooth:5,cmds:true,mode:'voice',mir:false,lang:'uk-UA',...load('sufler.conf',{})};
 const doc=()=>docs.find(d=>d.id===curId)||docs[0];
 
 function drawList(){
@@ -309,9 +319,10 @@ $('view').onclick=e=>{
   showCtl($('ctl').classList.contains('off')||i!==undefined);
 };
 function jump(i){setPos(i);forget()}
+function ctlOff(off){$('ctl').classList.toggle('off',off);$('fab').hidden=!off}
 function showCtl(on=true){
-  clearTimeout(hideT);$('ctl').classList.toggle('off',!on);
-  if(on&&mode!=='stop'&&$('set').hidden)hideT=setTimeout(()=>$('ctl').classList.add('off'),3500);
+  clearTimeout(hideT);ctlOff(!on);
+  if(on&&mode!=='stop'&&$('set').hidden)hideT=setTimeout(()=>ctlOff(true),3500);
 }
 
 /* ---------- Голос ---------- */
@@ -438,7 +449,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('play'
 
 function start(m){
   stop();
-  if(m==='voice')log('натиснуто «Слухати голос»');
+  if(m==='voice')log('старт у режимі «Голос»');
   if(m==='voice'&&!SR)return status('err','Цей браузер не розпізнає голос. Відкрий сторінку в Safari на iPad.');
   if(pos>=script.length)setPos(0);
   mode=m;carry=0;past=[];live=[];skip=0;fails=0;okRuns=0;softFails=0;
@@ -451,15 +462,23 @@ function stop(){
   status('','Пауза');buttons();showCtl();
 }
 function buttons(){
-  $('voice').textContent=mode==='voice'?'Пауза':'Слухати голос';
-  $('auto').textContent=mode==='auto'?'Пауза':'Рівна швидкість';
+  const run=mode!=='stop';
+  $('pp').innerHTML=run?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>Пауза':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>Старт';
+  $('fab').innerHTML=run?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>';
+  $('fab').setAttribute('aria-label',run?'Пауза':'Старт');
+  $('mVoice').setAttribute('aria-pressed',conf.mode==='voice');
+  $('mAuto').setAttribute('aria-pressed',conf.mode==='auto');
 }
+function toggle(){mode==='stop'?start(conf.mode):stop()}
+function pick(m){conf.mode=m;save('sufler.conf',conf);if(mode!=='stop')start(m);else buttons();showCtl()}
 $('dbtn').onclick=()=>{$('diag').hidden=false;$('log').textContent=logLines.slice().reverse().join('\n');showCtl()};
 $('dclose').onclick=()=>{$('diag').hidden=true;test&&test()};
 $('mtest').onclick=micTest;
 $('dcopy').onclick=()=>{navigator.clipboard?.writeText(logLines.join('\n')).then(()=>$('dcopy').textContent='Скопійовано',()=>$('dcopy').textContent='Не вдалося')};
-$('voice').onclick=()=>mode==='voice'?stop():start('voice');
-$('auto').onclick=()=>mode==='auto'?stop():start('auto');
+$('pp').onclick=toggle;
+$('fab').onclick=toggle;
+$('mVoice').onclick=()=>pick('voice');
+$('mAuto').onclick=()=>pick('auto');
 $('top').onclick=()=>{jump(0);showCtl()};
 $('opt').onclick=()=>{$('set').hidden=!$('set').hidden;$('opt').setAttribute('aria-expanded',!$('set').hidden);showCtl()};
 for(const k of ['fs','pad','line','speed','lead','smooth']){$(k).value=conf[k];$(k).oninput=()=>{conf[k]=+$(k).value;layout();save('sufler.conf',conf)}}
@@ -481,14 +500,15 @@ $('go').onclick=()=>{
 $('back').onclick=()=>{stop();lock?.release?.();lock=null;$('play').hidden=true;$('edit').hidden=false};
 addEventListener('resize',()=>{if(!$('play').hidden)layout()});
 addEventListener('keydown',e=>{ // клавіатура або Bluetooth-пульт
-  if($('play').hidden||e.target.matches('input'))return;
+  if($('play').hidden||e.target.matches?.('input'))return;
   const k=e.key;
-  if(k===' '||k==='Enter'){if(e.target.matches('button'))return;e.preventDefault();mode==='stop'?start(SR?'voice':'auto'):stop()}
+  if(k===' '||k==='Enter'){if(e.target.matches?.('button'))return;e.preventDefault();toggle()}
   else if(k==='ArrowDown'||k==='PageDown'||k==='ArrowRight'){e.preventDefault();jump(pos+8)}
   else if(k==='ArrowUp'||k==='PageUp'||k==='ArrowLeft'){e.preventDefault();jump(pos-8)}
   else if(k==='Escape')$('back').click();
 });
-showDoc();env();
+if(!SR)conf.mode='auto';
+buttons();showDoc();env();
 if(/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent)){ // на iPad голос надійно працює лише в Safari
   const w=document.createElement('div');
   w.textContent='Голос на iPad працює лише в Safari. Скопіюй адресу цієї сторінки й відкрий її в Safari.';
