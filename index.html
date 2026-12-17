@@ -185,8 +185,8 @@ button:disabled{opacity:.4}
       <label>Випередження голосу<input id="lead" type="range" min="0" max="20"></label>
       <label class="chk"><input id="mir" type="checkbox">Дзеркало (для скла)</label>
       <label class="chk"><input id="cmds" type="checkbox">Голосові команди</label>
-      <p class="help ver">Версія 18.12 · 8</p>
-      <p class="help">Скажи «<b>суфлер, назад</b>» (можна й «шофер, назад») — на початок речення; «<b>суфлер, назад, назад</b>» — на два речення; «<b>суфлер, абзац назад</b>» — на попередній абзац; «<b>суфлер, на початок</b>» — на початок тексту.</p>
+      <p class="help ver">Версія 18.12 · 9</p>
+      <p class="help">«<b>Суфлер, старт</b>» — старт<br>«<b>Суфлер, стоп</b>» — пауза<br>«<b>Суфлер, назад</b>» — на речення назад</p>
     </div>
     <button id="back">Текст</button>
     <button id="top">На початок</button>
@@ -425,24 +425,26 @@ function backFrom(list,p){
   if(p-list[i]<=2&&i>0)i--;
   return list[i]??0;
 }
+// голосом можна зупинити текст, не вимикаючи мікрофон: held — текст стоїть, але слухаємо далі
+let held=false;
+const STOPW=/^(стоп|пауза|паузу|стій|зупинись|зупини)$/,GOW=/^(старт|почати|почали|поїхали|далі|продовжуй|продовжити)$/;
 function command(ws){
   if(!conf.cmds||Date.now()-cmdAt<1500)return false;
   let at=-1;for(let i=ws.length-1;i>=Math.max(0,ws.length-6);i--)if(isWake(ws[i])){at=i;break}
   if(at<0)return false;
   // якщо «суфлер» стоїть у самому тексті поруч, це читання, а не команда
   for(let i=Math.max(0,pos-4);i<Math.min(script.length,pos+8);i++)if(isWake(script[i]))return false;
-  const rest=ws.slice(at+1,at+5);
-  let target=null,what='';
-  if(rest.some(w=>/^(початок|початку|спочатку|наново|заново)$/.test(w))){target=0;what='На початок тексту'}
-  else if(rest.some(w=>w.startsWith('абзац'))){
-    target=pos;const n=Math.max(1,rest.filter(w=>sim(w,'назад')).length);
-    for(let k=0;k<n;k++)target=backFrom(paras,target);what='Абзац назад'}
+  const rest=ws.slice(at+1,at+4);
+  let what='';
+  if(rest.some(w=>STOPW.test(w))){held=true;trail=[];what='Пауза'}
+  else if(rest.some(w=>GOW.test(w))){held=false;what='Старт'}
   else{
     const n=rest.filter(w=>sim(w,'назад')>=.75).length;if(!n)return false;
-    target=pos;for(let k=0;k<n;k++)target=backFrom(sents,target);what=n>1?`Назад на ${n} речення`:'Назад на речення'}
-  cmdAt=Date.now();log('команда: '+what+' → слово '+target);
-  jump(target);vy=0;
-  status('on',what);setTimeout(()=>{if(mode==='voice'&&$('msg').textContent===what)status('on','Слухаю')},1800);
+    let target=pos;for(let k=0;k<n;k++)target=backFrom(sents,target);
+    jump(target);vy=0;what='Назад'}
+  cmdAt=Date.now();log('команда: '+what);forget();
+  buttons();status('on',what);
+  setTimeout(()=>{if(mode==='voice'&&$('msg').textContent===what)status('on',held?'Пауза':'Слухаю')},1800);
   return true;
 }
 function hear(text){
@@ -450,6 +452,7 @@ function hear(text){
   if(live.length<skip)skip=live.length;
   if(touching)return;
   if(command(live.slice(skip)))return;
+  if(held)return;
   voicePos(locate(script,pos,past.concat(live.slice(Math.max(skip,live.length-TAIL)))));
 }
 const logLines=[];
@@ -600,7 +603,12 @@ function onRemote(m,c){
     else if(mode==='voice'&&!rec)stop();
   }
   else if(c===micConn&&m.t==='res'&&typeof m.s==='string'){
-    if(mode!=='voice'||!onScreen)return;
+    if(!onScreen)return;
+    if(mode!=='voice'){ // суфлер стоїть: з телефона чуємо лише «суфлер, старт»
+      const ws=words(m.s).slice(-6),at=ws.findLastIndex(isWake);
+      if(conf.cmds&&at>=0&&ws.slice(at+1).some(w=>GOW.test(w))&&Date.now()-cmdAt>1500){
+        cmdAt=Date.now();log('команда з телефона: Старт');start('voice');rsid=m.sid;live=words(m.s);skip=live.length}
+      return}
     dropLocal();
     if(m.sid!==rsid){if(rsid!==null){past=past.concat(live.slice(skip)).slice(-TAIL)}live=[];skip=0;rsid=m.sid}
     showHeard(m.s);hear(m.s);
@@ -724,20 +732,20 @@ function start(m){
   if(m==='voice')log('старт у режимі «Голос»');
   if(m==='voice'&&!SR&&!micConn?.open)return status('err','Цей браузер не розпізнає голос. Відкрий сторінку в Safari на iPad.');
   if(pos>=script.length)setPos(0);
-  mode=m;carry=0;past=[];live=[];skip=0;fails=0;okRuns=0;softFails=0;
+  mode=m;held=false;carry=0;past=[];live=[];skip=0;fails=0;okRuns=0;softFails=0;
   if(m==='voice'&&micConn?.open){status('on','Слухає телефон');sendMic({t:'start'})}
   else if(m==='voice'){status('','Вмикаю мікрофон…');listen()}else status('on','Прокрутка');
   buttons();awake();showCtl();
 }
 function stop(){
-  mode='stop';clearTimeout(retry);
+  mode='stop';held=false;clearTimeout(retry);
   const r=rec;rec=null;latest=null;if(r)try{r.abort()}catch{}
   status('','Пауза');buttons();showCtl();
   if(micMode)send({t:'listen',on:false});
 }
 const PAUSE_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>',PLAY_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>';
 function buttons(){
-  const run=mode!=='stop';
+  const run=mode!=='stop'&&!held;
   if(micMode){$('mbig').textContent=run?'Стоп':'Слухати';$('mbig').classList.toggle('on',run);return}
   sendAll(stateMsg());
   $('pp').innerHTML=run?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>Пауза':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>Старт';
@@ -746,9 +754,9 @@ function buttons(){
   $('mVoice').setAttribute('aria-pressed',conf.mode==='voice');
   $('mAuto').setAttribute('aria-pressed',conf.mode==='auto');
 }
-function toggle(){mode==='stop'?start(conf.mode):stop()}
+function toggle(){if(held){held=false;forget();buttons();status('on','Слухаю')}else mode==='stop'?start(conf.mode):stop()}
 function pick(m){conf.mode=m;save('sufler.conf',conf);if(mode!=='stop')start(m);else buttons();showCtl()}
-function stateMsg(){return {t:'state',run:mode!=='stop',mode,cm:conf.mode,speed:conf.speed}}
+function stateMsg(){return {t:'state',run:mode!=='stop'&&!held,mode,cm:conf.mode,speed:conf.speed}}
 $('dbtn').onclick=()=>{$('diag').hidden=false;$('log').textContent=logLines.slice().reverse().join('\n');showCtl()};
 $('dclose').onclick=()=>{$('diag').hidden=true;test&&test()};
 $('mtest').onclick=micTest;
