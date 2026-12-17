@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8">
+<title>Суфлер</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--ink:#fff;--dim:#8b8b8b;--acc:#ffd21f;--panel:#1c1c1c;--fs:64px;--pad:8%;--line:35%}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:17px/1.45 -apple-system,system-ui,sans-serif;overflow:hidden}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select{min-height:48px;padding:0 18px;border:0;border-radius:12px;background:#2c2c2c;touch-action:manipulation}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.main{background:var(--acc);color:#000;font-weight:650}
+[hidden]{display:none!important}
+/* редактор */
+#edit{height:100%;height:100dvh;display:flex;flex-direction:column;gap:12px;padding:max(16px,env(safe-area-inset-top)) 20px max(16px,env(safe-area-inset-bottom))}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#title{flex:1 1 200px;min-height:48px;background:none;border:0;border-bottom:1px solid #444;font-size:24px;font-weight:650}
+#list{flex:0 1 260px}
+#text{flex:1;resize:none;padding:18px;border:0;border-radius:14px;background:var(--panel);font-size:22px;line-height:1.5}
+#hint{color:#aaa;font-size:15px}
+.grow{flex:1}
+/* суфлер */
+#play{position:fixed;inset:0}
+#view{position:absolute;inset:0;overflow-y:scroll;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#view::-webkit-scrollbar{display:none}
+#body{position:relative;will-change:transform;padding:0 var(--pad);font-size:var(--fs);line-height:1.32;font-weight:600;-webkit-user-select:none;user-select:none}
+#body p{margin:0 0 .55em;min-height:.5em;overflow-wrap:break-word}
+#body .done{color:#666}
+#body .now{color:var(--acc)}
+#body .note{color:#7fb4ff;font-weight:400;font-size:.7em}
+.mirror #view{transform:scaleX(-1)}
+#mark{position:absolute;left:0;top:var(--line);width:0;height:0;border:14px solid transparent;border-left:20px solid var(--acc);transform:translateY(-50%);pointer-events:none}
+#bar{position:absolute;left:0;top:0;height:4px;background:var(--acc);width:0}
+#ctl{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:10px;border-radius:18px;background:rgba(28,28,28,.94);transition:opacity .3s}
+#ctl.off{opacity:0;pointer-events:none}
+#set{flex-basis:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 20px;padding:6px 8px}
+#set label{display:flex;flex-direction:column;font-size:15px;color:#ccc}
+#set input[type=range]{height:40px;accent-color:var(--acc);width:100%}
+#set label.chk{flex-direction:row;align-items:center;gap:10px;min-height:48px}
+#set .chk input{width:24px;height:24px;accent-color:var(--acc)}
+#stat{position:absolute;right:16px;top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:rgba(28,28,28,.85);font-size:15px;max-width:70%;pointer-events:none}
+#stat i{width:11px;height:11px;border-radius:50%;background:#777;flex:none}
+#diag{position:absolute;left:12px;right:12px;top:max(56px,calc(env(safe-area-inset-top) + 48px));max-height:55%;overflow:auto;padding:14px;border-radius:14px;background:rgba(20,20,20,.97);font-size:15px;line-height:1.4;z-index:5}
+#diag pre{white-space:pre-wrap;margin:8px 0 0;font:13px/1.45 ui-monospace,Menlo,monospace;color:#cfcfcf}
+#lvl{height:14px;border-radius:7px;background:#333;margin:10px 0;overflow:hidden}#lvl b{display:block;height:100%;width:0;background:#38d05f}
+#heard{color:#9fe0a8}
+#stat.on i{background:#38d05f}#stat.err i{background:#ff4b3e}
+</style></head><body>
+
+<section id="edit">
+  <div class="row">
+    <input id="title" aria-label="Назва тексту" placeholder="Назва">
+    <select id="list" aria-label="Мої тексти"></select>
+    <button id="new">Новий</button><button id="del">Видалити</button>
+  </div>
+  <textarea id="text" aria-label="Текст" placeholder="Встав сюди текст…" spellcheck="false"></textarea>
+  <div class="row">
+    <button id="imp">Відкрити .txt</button><input id="file" type="file" accept=".txt,text/plain" hidden>
+    <select id="lang" aria-label="Мова голосу"><option value="uk-UA">Українська</option><option value="en-US">English</option><option value="pl-PL">Polski</option></select>
+    <span id="hint" class="grow"></span>
+    <button id="go" class="main">До суфлера</button>
+  </div>
+</section>
+
+<section id="play" hidden>
+  <div id="view"><div id="body"></div></div>
+  <div id="mark"></div><div id="bar"></div>
+  <div id="stat" role="status"><i></i><span id="msg"></span></div>
+  <div id="diag" hidden>
+    <div class="row"><b style="flex-basis:100%">Перевірка голосу</b><button id="mtest">Перевірити мікрофон</button><button id="dcopy">Копіювати</button><button id="dclose">Закрити</button></div>
+    <div id="lvl"><b></b></div>
+    <div>Чую: <span id="heard">—</span></div>
+    <pre id="log"></pre>
+  </div>
+  <div id="ctl">
+    <div id="set" hidden>
+      <label>Розмір тексту<input id="fs" type="range" min="28" max="140" step="2"></label>
+      <label>Поля з боків<input id="pad" type="range" min="2" max="32"></label>
+      <label>Висота лінії читання<input id="line" type="range" min="10" max="70"></label>
+      <label>Швидкість без голосу<input id="speed" type="range" min="40" max="260" step="5"></label>
+      <label>Плавність руху<input id="smooth" type="range" min="1" max="10"></label>
+      <label>Випередження голосу<input id="lead" type="range" min="0" max="20"></label>
+      <label class="chk"><input id="mir" type="checkbox">Дзеркало (для скла)</label>
+    </div>
+    <button id="back">Текст</button>
+    <button id="top">На початок</button>
+    <button id="voice" class="main">Слухати голос</button>
+    <button id="auto">Рівна швидкість</button>
+    <button id="opt" aria-expanded="false">Вигляд</button>
+    <button id="full">На весь екран</button>
+    <button id="dbtn">Перевірка</button>
+  </div>
+</section>
+
+<script>
+/* ---------- Зіставлення голосу з текстом ---------- */
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/́/g,'').normalize('NFC').replace(/[^\p{L}\p{N}]/gu,'');
+const words=s=>s.split(/[\s–—-]+/).map(norm).filter(Boolean);
+// схожість двох слів 0..1 (відстань Левенштейна): відмінки й дрібні помилки розпізнавання не збивають
+const memo=new Map(),row=new Uint8Array(64);
+function sim(a,b){
+  if(a===b)return 1;
+  const n=a.length,m=b.length;
+  if(n<3||m<3||n>60||m>60||Math.abs(n-m)>3)return 0;
+  const key=a+' '+b;let r=memo.get(key);
+  if(r!==undefined)return r;
+  for(let j=0;j<=m;j++)row[j]=j;
+  for(let i=1;i<=n;i++){
+    let diag=row[0];row[0]=i;
+    for(let j=1;j<=m;j++){const up=row[j];row[j]=Math.min(up+1,row[j-1]+1,diag+(a[i-1]!==b[j-1]));diag=up}
+  }
+  r=1-row[m]/Math.max(n,m);if(r<.65)r=0;
+  if(memo.size>20000)memo.clear();
+  memo.set(key,r);return r;
+}
+const TAIL=8;
+/* script: слова тексту; pos: скільки вже прочитано; heard: останні почуті слова.
+   Повертає нову позицію. Відсебеньки позицію не рухають, пропуск чи повтор фрази переводить туди. */
+function locate(script,pos,heard){
+  const h=heard.slice(-TAIL),m=h.length;if(!m)return pos;
+  const from=Math.max(0,pos-150),to=Math.min(script.length,pos+120),n=to-from;
+  let prev=Array.from({length:n+1},()=>[0,0]);   // [бали, збіги]
+  let best=null;
+  for(let i=1;i<=m;i++){
+    const cur=[[0,0]];
+    for(let j=1;j<=n;j++){
+      const w=script[from+j-1],s=sim(h[i-1],w),val=w.length<3?.5:1;
+      let c=[0,0];
+      if(s){
+        const d=prev[j-1];c=[d[0]+s*val,d[1]+val];
+        const end=from+j,dist=end-pos,trail=m-i;
+        const score=c[0]-trail*.6-Math.abs(dist)*(dist<0?.025:.02);
+        const need=dist<-3?4:dist<0?99:dist<=3?1:dist<=10?2:dist<=30?3:4;
+        if(c[1]>=need&&(dist<=3||trail<=1)&&(!best||score>best.score))best={score,end};
+      }
+      for(const [q,g] of [[prev[j-1],.5],[prev[j],.4],[cur[j-1],.4]])
+        if(q[0]-g>c[0])c=[q[0]-g,q[1]];
+      cur[j]=c;
+    }
+    prev=cur;
+  }
+  return best?best.end:pos;
+}
+
+/* ---------- Дані ---------- */
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{$('hint').textContent='Не вдалося зберегти: пам’ять браузера недоступна';return false}};
+const SAMPLE='Привіт! Це твій суфлер. Натисни «Слухати голос» і просто читай уголос.\n\nТекст сам іде за тобою. Говориш повільно — він чекає. Говориш швидше — він наздоганяє.\n\n[пауза, усмішка]\n\nЯкщо ти зупинився або сказав щось від себе, текст стоїть на місці. А якщо повернувся на фразу назад, щоб перечитати дубль, суфлер повернеться разом із тобою.\n\nТоркнися будь-якого слова, щоб почати саме з нього.';
+let docs=load('sufler.docs',null);
+if(!Array.isArray(docs)||!docs.length)docs=[{id:1,title:'Приклад',text:SAMPLE}];
+let curId=load('sufler.cur',docs[0].id);
+const conf={fs:64,pad:8,line:35,speed:130,lead:7,smooth:5,mir:false,lang:'uk-UA',...load('sufler.conf',{})};
+const doc=()=>docs.find(d=>d.id===curId)||docs[0];
+
+function drawList(){
+  $('list').replaceChildren(...docs.map(d=>new Option(d.title||'Без назви',d.id,false,d.id===doc().id)));
+}
+function showDoc(){
+  const d=doc();curId=d.id;$('title').value=d.title;$('text').value=d.text;drawList();count();save('sufler.cur',curId);
+}
+function count(){
+  const n=words($('text').value.replace(/\[[^\]]*\]/g,' ')).length,s=Math.round(n/130*60);
+  $('hint').textContent=n?`${n} сл., приблизно ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}. Ремарки пиши в [дужках].`:'';
+}
+$('text').oninput=()=>{doc().text=$('text').value;count();save('sufler.docs',docs)};
+$('title').oninput=()=>{doc().title=$('title').value;drawList();save('sufler.docs',docs)};
+$('list').onchange=()=>{curId=+$('list').value;showDoc()};
+function add(title,text){const d={id:Date.now(),title,text};docs.unshift(d);curId=d.id;save('sufler.docs',docs);showDoc()}
+$('new').onclick=()=>{add('Новий текст','');$('text').focus()};
+let armed=0;
+$('del').onclick=()=>{
+  if(!armed){$('del').textContent='Точно видалити?';armed=setTimeout(disarm,3000);return}
+  disarm();docs=docs.filter(d=>d.id!==doc().id);if(!docs.length)docs=[{id:Date.now(),title:'Новий текст',text:''}];
+  curId=docs[0].id;save('sufler.docs',docs);showDoc();
+};
+function disarm(){clearTimeout(armed);armed=0;$('del').textContent='Видалити'}
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async()=>{const f=$('file').files[0];if(f)add(f.name.replace(/\.txt$/i,''),await f.text());$('file').value=''};
+
+/* ---------- Екран суфлера ---------- */
+let script=[],spans=[],pos=0,y=0,mode='stop',touching=false,hideT=0;
+function build(){
+  script=[];spans=[];const out=[];
+  for(const line of doc().text.split('\n')){
+    const p=document.createElement('p');
+    for(const part of line.split(/(\[[^\]]*\])/)){
+      if(/^\[.*\]$/.test(part)){const s=document.createElement('span');s.className='note';s.textContent=part;p.append(s);continue}
+      for(const tok of part.split(/(\s+|(?<=[\p{L}\p{N}])[-–—](?=[\p{L}\p{N}]))/u)){
+        if(!tok)continue;
+        const w=norm(tok);
+        if(!w){
+          const q=document.createElement('span');q.textContent=tok;p.append(q);
+          if(tok.trim()&&p.contains(spans.at(-1)))spans.at(-1).tail=q;   // тире сіріє разом зі словом
+          continue}
+        const s=document.createElement('span');s.textContent=tok;s.dataset.i=script.length;script.push(w);spans.push(s);p.append(s);
+      }
+    }
+    out.push(p);
+  }
+  $('body').replaceChildren(...out);
+}
+let painted=0,v=0,trail=[],pace=2.2,moveAt=0;
+function paint(p){
+  if(p===painted)return;
+  const a=Math.min(painted,p),b=Math.max(painted,p);
+  for(let i=Math.max(0,a);i<=Math.min(b,spans.length-1);i++){
+    spans[i].className=i<p?'done':i===p?'now':'';
+    if(spans[i].tail)spans[i].tail.className=i<p?'done':'';
+  }
+  painted=p;
+  $('bar').style.width=(script.length?p/script.length*100:0)+'%';
+}
+function setPos(p){pos=v=Math.max(0,Math.min(script.length,p));trail=[];paint(pos)}
+// голос підтвердив нову позицію: рахуємо темп мовлення за останні 4 с
+function voicePos(p){
+  if(p===pos)return;
+  if(p<pos||p>pos+12)return setPos(p);
+  const t=performance.now();pos=p;moveAt=t;trail.push([t,p]);
+  while(t-trail[0][0]>4000)trail.shift();
+  const [t0,p0]=trail[0];
+  if(t-t0>800)pace=Math.max(1,Math.min(4.5,(p-p0)/(t-t0)*1000));
+}
+function layout(){
+  const r=document.documentElement.style,h=$('view').clientHeight;
+  r.setProperty('--fs',conf.fs+'px');r.setProperty('--pad',conf.pad+'%');r.setProperty('--line',conf.line+'%');
+  $('play').classList.toggle('mirror',conf.mir);
+  $('body').style.paddingTop=h*conf.line/100+'px';$('body').style.paddingBottom=h*(1-conf.line/100)+'px';
+  // місця слів міряємо один раз, а не на кожному кадрі
+  const w=$('body').clientWidth;
+  geo=spans.map(s=>s.offsetTop+s.offsetHeight/2+((s.offsetLeft+s.offsetWidth/2)/w-.5)*conf.fs*1.32*.8);
+  viewH=h;
+}
+let geo=[],viewH=0;
+// ціль прокрутки: рядок поточного слова на лінії читання, з плавним ходом усередині рядка
+function target(){
+  if(!geo.length)return 0;
+  const m=geo.length-1,i=Math.min(Math.floor(v),m),n=Math.min(i+1,m);
+  return Math.max(0,geo[i]+(geo[n]-geo[i])*(Math.min(v,m)-i)-viewH*conf.line/100);
+}
+function scrollToY(){ // ціла частина — прокрутка, дробова — зсув, щоб хід був без посмикувань
+  const n=Math.floor(y);$('view').scrollTop=n;$('body').style.transform=`translate3d(0,${n-y}px,0)`;
+}
+let last=0,carry=0,vy=0;
+function frame(t){
+  if($('play').hidden)return;
+  const dt=Math.min(.05,(t-last)/1000);last=t;
+  if(mode==='auto'&&!touching){
+    // рівна швидкість: позиція росте безперервно, а не по слову
+    v=Math.min(script.length,v+dt*conf.speed/60);
+    if(Math.floor(v)!==pos){pos=Math.floor(v);paint(pos)}
+    if(v>=script.length)stop();
+  }
+  if(mode==='voice'&&!touching){
+    // розпізнавання запізнюється: ведемо виділення вперед у темпі мовлення, але недалеко
+    if(v<pos)v=pos;
+    if(trail.length&&t-moveAt<1200){
+      const cap=Math.min(script.length,pos+Math.min(4,pace*conf.lead/10));
+      if(v<cap)v=Math.min(cap,v+dt*pace*1.5);
+    }
+    if(Math.floor(v)!==painted)paint(Math.floor(v));
+  }
+  if(!touching){
+    // прокрутка як пружина без коливань: швидкість змінюється плавно, ривків немає
+    const w=9.6-conf.smooth*.75,d=target()-y;
+    if(Math.abs(d)>viewH*1.5){y=target()-Math.sign(d)*viewH*.5;vy=0}   // далекий стрибок: майже одразу туди
+    vy+=(w*w*d-2*w*vy)*dt;y+=vy*dt;
+    if(Math.abs(d)>.15||Math.abs(vy)>.5)scrollToY();else vy=0;
+  }
+  requestAnimationFrame(frame);
+}
+// ручна прокрутка пальцем: текст відпускається, а після зупинки читання йде з лінії
+let idle=0;
+function grab(){touching=true;clearTimeout(idle)}
+function settle(){clearTimeout(idle);idle=setTimeout(()=>{
+  const line=$('view').scrollTop+$('view').clientHeight*conf.line/100;
+  let i=geo.findIndex(g=>g>=line-conf.fs*.6);if(i<0)i=spans.length-1;
+  y=$('view').scrollTop;vy=0;jump(i);touching=false},220)}
+let moved=false,finger=false;
+$('view').addEventListener('touchstart',()=>{moved=false;finger=true},{passive:true});
+$('view').addEventListener('touchmove',()=>{moved=true;grab()},{passive:true});
+$('view').addEventListener('touchend',()=>{finger=false;if(moved)settle()},{passive:true});
+$('view').addEventListener('touchcancel',()=>{finger=false;if(moved)settle()},{passive:true});
+$('view').addEventListener('wheel',()=>{grab();settle()},{passive:true});
+$('view').addEventListener('scroll',()=>{if(touching&&!finger)settle()},{passive:true});
+$('view').onclick=e=>{
+  const i=e.target.dataset?.i;
+  if(i!==undefined)jump(+i);
+  showCtl($('ctl').classList.contains('off')||i!==undefined);
+};
+function jump(i){setPos(i);forget()}
+function showCtl(on=true){
+  clearTimeout(hideT);$('ctl').classList.toggle('off',!on);
+  if(on&&mode!=='stop'&&$('set').hidden)hideT=setTimeout(()=>$('ctl').classList.add('off'),3500);
+}
+
+/* ---------- Голос ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let okRuns=0,softFails=0,latest=null,rec=null,past=[],live=[],skip=0,lastHeard=0,fails=0,retry=0;
+function forget(){past=[];skip=live.length}
+function hear(text){
+  live=words(text);lastHeard=Date.now();
+  if(live.length<skip)skip=live.length;
+  if(touching)return;
+  voicePos(locate(script,pos,past.concat(live.slice(Math.max(skip,live.length-TAIL)))));
+}
+const logLines=[];
+function log(m){
+  const t=new Date(),ts=t.toLocaleTimeString('uk-UA')+'.'+String(t.getMilliseconds()).padStart(3,'0').slice(0,1);
+  logLines.push(ts+'  '+m);if(logLines.length>80)logLines.shift();
+  if(!$('diag').hidden)$('log').textContent=logLines.slice().reverse().join('\n');
+}
+function env(){
+  const ua=navigator.userAgent,br=/CriOS/.test(ua)?'Chrome':/FxiOS/.test(ua)?'Firefox':/EdgiOS/.test(ua)?'Edge':/Safari/.test(ua)?'Safari':'інший';
+  log(`браузер ${br}, iOS ${(ua.match(/OS (\d+[_\d]*)/)||[,'?'])[1].replace(/_/g,'.')}, захищено ${window.isSecureContext}, розпізнавання ${SR?'є':'НЕМАЄ'}, getUserMedia ${navigator.mediaDevices?.getUserMedia?'є':'НЕМАЄ'}, мова ${conf.lang}`);
+  navigator.permissions?.query({name:'microphone'}).then(p=>log('дозвіл мікрофона: '+p.state)).catch(()=>{});
+}
+function status(cls,msg){$('stat').className=cls;$('msg').textContent=msg}
+function listen(){
+  clearTimeout(retry);
+  latest=null;
+  const r=rec=new SR(),born=Date.now();let fatal=false;
+  r.lang=conf.lang;r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
+  for(const ev of ['audiostart','soundstart','speechstart','speechend','soundend','audioend','nomatch'])r.addEventListener(ev,()=>log('подія '+ev));
+  r.onstart=()=>{log('розпізнавання почалось');if(rec===r){okRuns++;lastHeard=Date.now();status('on','Слухаю')}};
+  r.onresult=e=>{
+    if(rec!==r)return;fails=0;
+    const fresh=!latest;latest=e.results;
+    if(fresh)requestAnimationFrame(()=>{
+      const l=latest;latest=null;if(rec!==r||!l)return;
+      let s='';for(const x of l)s+=' '+x[0].transcript;
+      $('heard').textContent=s.trim().split(/\s+/).slice(-12).join(' ')||'—';
+      if(!r.logged){r.logged=1;log('перші слова: '+s.trim().slice(0,60))}
+      hear(s);
+    });
+  };
+  r.onerror=e=>{
+    log('помилка розпізнавання: '+e.error+(e.message?' — '+e.message:''));
+    if(rec!==r)return;
+    const why={
+      'not-allowed':micHelp(),
+      'service-not-allowed':'Увімкни диктування: Параметри → Загальні → Клавіатура → Диктування. Відкривай саме в Safari.',
+      'language-not-supported':'Ця мова розпізнавання недоступна на пристрої.',
+      'audio-capture':'Мікрофон недоступний або зайнятий іншою програмою.'}[e.error];
+    if(e.error==='not-allowed'&&okRuns&&softFails<3){softFails++;return}  // відмова на автоперезапуску: onend спробує ще
+    if(why){fatal=true;stop();status('err',why+' ['+e.error+(window.isSecureContext?'':', незахищене зʼєднання')+']')}
+    else if(e.error==='network')status('err','Немає зв’язку з розпізнаванням, пробую ще…');
+  };
+  r.onend=()=>{
+    log('розпізнавання закінчилось');
+    if(rec!==r||fatal)return;
+    // Safari сам час від часу закриває сеанс: відкриваємо новий, памʼятаючи останні слова
+    past=past.concat(live.slice(skip)).slice(-TAIL);live=[];skip=0;
+    if(Date.now()-born<1500)fails++;else softFails=0;
+    retry=setTimeout(()=>{if(mode==='voice')listen()},Math.min(4000,100+fails*500));
+  };
+  log('запускаю розпізнавання');
+  try{r.start()}catch(err){log('start() впав: '+err.name+' '+err.message);stop();status('err','Розпізнавання не запустилося: '+err.message)}
+}
+setInterval(()=>{ // якщо сеанс завис і мовчить, перезапускаємо
+  if(mode==='voice'&&rec&&Date.now()-lastHeard>20000){lastHeard=Date.now();try{rec.abort()}catch{}}
+},2000);
+
+function micHelp(){
+  const chrome=/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
+  return chrome?'Chrome на iPad не дає мікрофон цьому сайту. Відкрий посилання в Safari, або: Параметри iPad → Chrome → Мікрофон → увімкнути.'
+    :'Немає дозволу на мікрофон. У Safari: «аА» в адресному рядку → Параметри вебсайту → Мікрофон → Дозволити, потім онови сторінку.';
+}
+let test=null;
+async function micTest(){
+  if(test){test();return}
+  log('прошу мікрофон (getUserMedia)…');
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({audio:true});
+    log('мікрофон дозволено: '+(st.getAudioTracks()[0]?.label||'без назви'));
+    const ac=new (window.AudioContext||window.webkitAudioContext)(),an=ac.createAnalyser(),buf=new Uint8Array(an.fftSize);
+    ac.createMediaStreamSource(st).connect(an);let on=true,peak=0;
+    (function meter(){if(!on)return;an.getByteTimeDomainData(buf);let m=0;for(const v of buf)m=Math.max(m,Math.abs(v-128));peak=Math.max(peak,m);$('lvl').firstChild.style.width=Math.min(100,m/1.28)+'%';requestAnimationFrame(meter)})();
+    $('mtest').textContent='Зупинити перевірку';
+    test=()=>{on=false;st.getTracks().forEach(t=>t.stop());ac.close();test=null;$('lvl').firstChild.style.width=0;$('mtest').textContent='Перевірити мікрофон';log('рівень звуку за перевірку: '+(peak>8?'є звук':'ТИША')+' ('+peak+')')};
+    setTimeout(()=>test&&test(),8000);
+  }catch(err){log('мікрофон НЕ дано: '+err.name+' — '+err.message)}
+}
+let lock=null;
+async function awake(){try{lock=await navigator.wakeLock?.request('screen')}catch{}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('play').hidden)awake()});
+
+function start(m){
+  stop();
+  if(m==='voice')log('натиснуто «Слухати голос»');
+  if(m==='voice'&&!SR)return status('err','Цей браузер не розпізнає голос. Відкрий сторінку в Safari на iPad.');
+  if(pos>=script.length)setPos(0);
+  mode=m;carry=0;past=[];live=[];skip=0;fails=0;okRuns=0;softFails=0;
+  if(m==='voice'){status('','Вмикаю мікрофон…');listen()}else status('on','Рівна швидкість');
+  buttons();awake();showCtl();
+}
+function stop(){
+  mode='stop';clearTimeout(retry);
+  const r=rec;rec=null;latest=null;if(r)try{r.abort()}catch{}
+  status('','Пауза');buttons();showCtl();
+}
+function buttons(){
+  $('voice').textContent=mode==='voice'?'Пауза':'Слухати голос';
+  $('auto').textContent=mode==='auto'?'Пауза':'Рівна швидкість';
+}
+$('dbtn').onclick=()=>{$('diag').hidden=false;$('log').textContent=logLines.slice().reverse().join('\n');showCtl()};
+$('dclose').onclick=()=>{$('diag').hidden=true;test&&test()};
+$('mtest').onclick=micTest;
+$('dcopy').onclick=()=>{navigator.clipboard?.writeText(logLines.join('\n')).then(()=>$('dcopy').textContent='Скопійовано',()=>$('dcopy').textContent='Не вдалося')};
+$('voice').onclick=()=>mode==='voice'?stop():start('voice');
+$('auto').onclick=()=>mode==='auto'?stop():start('auto');
+$('top').onclick=()=>{jump(0);showCtl()};
+$('opt').onclick=()=>{$('set').hidden=!$('set').hidden;$('opt').setAttribute('aria-expanded',!$('set').hidden);showCtl()};
+for(const k of ['fs','pad','line','speed','lead','smooth']){$(k).value=conf[k];$(k).oninput=()=>{conf[k]=+$(k).value;layout();save('sufler.conf',conf)}}
+$('mir').checked=conf.mir;$('mir').onchange=()=>{conf.mir=$('mir').checked;layout();save('sufler.conf',conf)};
+$('lang').value=conf.lang;$('lang').onchange=()=>{conf.lang=$('lang').value;save('sufler.conf',conf)};
+$('full').hidden=!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen);
+$('full').onclick=()=>{
+  const e=document.documentElement,d=document;
+  if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d);
+  else (e.requestFullscreen||e.webkitRequestFullscreen).call(e);
+};
+$('go').onclick=()=>{
+  if(!words(doc().text).length){$('hint').textContent='Спершу встав текст.';return}
+  $('edit').hidden=true;$('play').hidden=false;
+  painted=-1;build();layout();setPos(0);y=0;vy=0;$('body').style.transform='';$('view').scrollTop=0;stop();
+  last=performance.now();requestAnimationFrame(frame);
+};
+$('back').onclick=()=>{stop();lock?.release?.();lock=null;$('play').hidden=true;$('edit').hidden=false};
+addEventListener('resize',()=>{if(!$('play').hidden)layout()});
+addEventListener('keydown',e=>{ // клавіатура або Bluetooth-пульт
+  if($('play').hidden||e.target.matches('input'))return;
+  const k=e.key;
+  if(k===' '||k==='Enter'){if(e.target.matches('button'))return;e.preventDefault();mode==='stop'?start(SR?'voice':'auto'):stop()}
+  else if(k==='ArrowDown'||k==='PageDown'||k==='ArrowRight'){e.preventDefault();jump(pos+8)}
+  else if(k==='ArrowUp'||k==='PageUp'||k==='ArrowLeft'){e.preventDefault();jump(pos-8)}
+  else if(k==='Escape')$('back').click();
+});
+showDoc();env();
+if(/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent)){ // на iPad голос надійно працює лише в Safari
+  const w=document.createElement('div');
+  w.textContent='Голос на iPad працює лише в Safari. Скопіюй адресу цієї сторінки й відкрий її в Safari.';
+  w.style.cssText='padding:12px 16px;border-radius:12px;background:#ff4b3e;color:#fff;font-weight:600';
+  $('edit').prepend(w);
+}
+</script>
+</body></html>
