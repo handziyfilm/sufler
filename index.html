@@ -30,7 +30,6 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 #body{position:relative;will-change:transform;padding:0 var(--pad);font-size:var(--fs);line-height:1.32;font-weight:600;-webkit-user-select:none;user-select:none}
 #body p{margin:0 0 .55em;min-height:.5em;overflow-wrap:break-word}
 #body .done{color:#666}
-#body .now{color:var(--acc)}
 #body .note{color:#7fb4ff;font-weight:400;font-size:.7em}
 .mirror #view{transform:scaleX(-1)}
 .mirror #mark{left:auto;right:0;transform:translateY(-50%) scaleX(-1)}
@@ -62,7 +61,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 #ocode{flex:1 1 150px;min-height:52px;padding:0 14px;border:0;border-radius:12px;background:var(--panel);font:700 26px ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase}
 #oview{flex:1;overflow-y:auto;border-radius:14px;background:#0d0d0d;position:relative;-webkit-overflow-scrolling:touch}
 #obody{padding:30vh 16px 50vh;font-size:22px;line-height:1.4;font-weight:600}
-#obody p{margin:0 0 .5em}#obody .done{color:#666}#obody .now{color:var(--acc)}#obody .note{color:#7fb4ff;font-weight:400;font-size:.8em}
+#obody p{margin:0 0 .5em}#obody .done{color:#666}#obody .note{color:#7fb4ff;font-weight:400;font-size:.8em}
 .octl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .octl #opp,.octl .seg{grid-column:span 3}#opp{min-height:60px;font-size:20px}
 .octl #oback,.octl #otop2{grid-column:span 3}
@@ -185,7 +184,7 @@ button:disabled{opacity:.4}
       <label>Випередження голосу<input id="lead" type="range" min="0" max="20"></label>
       <label class="chk"><input id="mir" type="checkbox">Дзеркало (для скла)</label>
       <label class="chk"><input id="cmds" type="checkbox">Голосові команди</label>
-      <p class="help ver">Версія 18.12 · 10</p>
+      <p class="help ver">Версія 18.12 · 11</p>
       <p class="help"><b>Голосові команди:</b><br>«<b>Суфлер, старт</b>» — старт<br>«<b>Суфлер, стоп</b>» — пауза<br>«<b>Суфлер, назад</b>» — на речення назад</p>
     </div>
     <button id="back">Текст</button>
@@ -319,7 +318,7 @@ function paint(p){
   if(p===painted)return;
   const a=Math.min(painted,p),b=Math.max(painted,p);
   for(let i=Math.max(0,a);i<=Math.min(b,spans.length-1);i++){
-    spans[i].className=i<p?'done':i===p?'now':'';
+    spans[i].className=i<p?'done':'';
     if(spans[i].tail)spans[i].tail.className=i<p?'done':'';
   }
   painted=p;
@@ -687,7 +686,7 @@ function opData(m){
 function opPaint(p){
   const S=O.spans;if(!S.length)return;
   const a=Math.max(0,Math.min(oShown,p)),b=Math.min(S.length-1,Math.max(oShown,p));
-  for(let i=a;i<=b;i++){S[i].className=i<p?'done':i===p?'now':'';if(S[i].tail)S[i].tail.className=i<p?'done':''}
+  for(let i=a;i<=b;i++){S[i].className=i<p?'done':'';if(S[i].tail)S[i].tail.className=i<p?'done':''}
   oShown=p;
   if(Date.now()-oTouch>2500){const s=S[Math.min(p,S.length-1)],v=$('oview');v.scrollTo({top:s.offsetTop-v.clientHeight*.35,behavior:'smooth'})}
 }
