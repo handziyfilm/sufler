@@ -219,7 +219,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
     <label class="chk">Голосові команди<input id="cmds" type="checkbox"></label>
     <p class="help"><b>«Суфлер, старт»</b> — старт<br><b>«Суфлер, стоп»</b> — пауза<br><b>«Суфлер, назад»</b> — на речення назад</p>
     <div class="tools"><button id="pbtn" class="main">Підключити телефон</button><button id="full">На весь екран</button><button id="dbtn">Перевірка голосу</button></div>
-    <p class="help ver">Версія 18.12 · 12</p>
+    <p class="help ver">Версія 18.12 · 13</p>
   </div>
   <div id="ctl">
     <button id="back">Текст</button>
@@ -498,14 +498,14 @@ function env(){
 }
 function status(cls,msg){$('stat').className=cls;$('msg').textContent=msg;$('mmsg').textContent=cls==='err'?msg:''}
 function showHeard(s){const t=s.trim().split(/\s+/).slice(-12).join(' ')||'—';$('heard').textContent=t;$('mheard').textContent=t}
-let sid=0,sink=s=>hear(s);
+let stalls=0,sid=0,sink=s=>hear(s);
 function listen(){
   clearTimeout(retry);sid++;
   latest=null;
   const r=rec=new SR(),born=Date.now();let fatal=false;
   r.lang=conf.lang;r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
   for(const ev of ['audiostart','soundstart','speechstart','speechend','soundend','audioend','nomatch'])r.addEventListener(ev,()=>log('подія '+ev));
-  r.onstart=()=>{r.began=true;log('розпізнавання почалось');if(rec===r){okRuns++;lastHeard=Date.now();status('on','Слухаю')}};
+  r.onstart=()=>{r.began=true;log('розпізнавання почалось');if(rec===r){okRuns++;stalls=0;lastHeard=Date.now();status('on','Слухаю');if(micMode&&okRuns===1)send({t:'listen',on:true})}};
   r.onresult=e=>{
     if(rec!==r)return;fails=0;
     const fresh=!latest;latest=e.results;
@@ -540,9 +540,11 @@ function listen(){
   log('запускаю розпізнавання');
   setTimeout(()=>{ // iOS інколи мовчки ігнорує перезапуск без дотику до екрана
     if(rec!==r||r.began)return;
-    log('розпізнавання не стартувало за 4 с');try{r.abort()}catch{}
+    if(!okRuns){status('','Дозволь мікрофон у вікні Safari');return} // перший запуск: запит ще на екрані
+    log('перезапуск не стартував, спроба '+(++stalls));try{r.abort()}catch{}
+    if(stalls<3)return listen();
     rec=null;clearTimeout(retry);
-    if(micMode){mode='stop';buttons();status('err','Телефон перестав слухати. Натисни «Слухати».')}
+    if(micMode){mode='stop';buttons();send({t:'listen',on:false,fail:true});status('err','Телефон перестав слухати. Натисни «Слухати».')}
     else{stop();status('err','Мікрофон перестав слухати. Натисни «Старт».')}
   },4000);
   try{r.start()}catch(err){log('start() впав: '+err.name+' '+err.message);stop();status('err','Розпізнавання не запустилося: '+err.message)}
@@ -598,7 +600,7 @@ async function host(){
   p.on('connection',c=>{
     c.on('data',m=>{
       if(m?.t==='hello'){
-        if(m.role==='mic'){if(micConn&&micConn!==c)try{micConn.close()}catch{};micConn=c;rsid=null;put(c,{t:'cfg',lang:conf.lang});if(mode==='voice'){dropLocal();put(c,{t:'start'})}}
+        if(m.role==='mic'){if(micConn&&micConn!==c)try{micConn.close()}catch{};micConn=c;rsid=null;put(c,{t:'cfg',lang:conf.lang});if(mode==='voice')put(c,{t:'start'})}
         else{ops.add(c);if(!$('play').hidden&&script.length)put(c,{t:'doc',text:doc().text,title:doc().title});posSent=-1}
         c.role=m.role;save('sufler.paired',true);
         put(c,stateMsg());put(c,{t:'pos',p:painted});
@@ -610,7 +612,7 @@ async function host(){
     });
     c.on('close',()=>{
       ops.delete(c);
-      if(micConn===c){micConn=null;log('мікрофон відключився');if(mode==='voice'&&!rec){stop();status('err','Телефон-мікрофон відключився')}}
+      if(micConn===c){micConn=null;log('мікрофон відключився');if(mode==='voice'&&!rec){if(SR)ownMic();else{stop();status('err','Телефон-мікрофон відключився')}}}
       pstate(phones());
     });
   });
@@ -620,6 +622,7 @@ async function host(){
     else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'){pstate('Немає звʼязку, пробую ще…');p.destroy();peer=null;setTimeout(host,5000)}
     else pstate('Помилка зʼєднання: '+e.type)});
 }
+function ownMic(){log('телефон не чує, слухає iPad');okRuns=1;stalls=0;past=past.concat(live.slice(skip)).slice(-TAIL);live=[];skip=0;listen()}
 function dropLocal(){ // iPad перестає слухати сам, бо слова дає телефон
   if(!rec)return;const r=rec;rec=null;latest=null;clearTimeout(retry);try{r.abort()}catch{}
   log('власний мікрофон iPad вимкнено: слухає телефон');status('on','Слухає телефон');
@@ -628,15 +631,15 @@ function onRemote(m,c){
   if(!m||typeof m!=='object')return;
   const onScreen=!$('play').hidden;
   if(c===micConn&&m.t==='listen'){
-    if(m.on){if(onScreen&&mode!=='voice')start('voice');else dropLocal()}
-    else if(mode==='voice'&&!rec)stop();
+    if(m.on){if(onScreen&&mode!=='voice')start('voice',true);else dropLocal()}
+    else if(mode==='voice'&&!rec){if(m.fail&&SR)ownMic();else stop()}
   }
   else if(c===micConn&&m.t==='res'&&typeof m.s==='string'){
     if(!onScreen)return;
     if(mode!=='voice'){ // суфлер стоїть: з телефона чуємо лише «суфлер, старт»
       const ws=words(m.s).slice(-6),at=ws.findLastIndex(isWake);
       if(conf.cmds&&at>=0&&ws.slice(at+1).some(w=>GOW.test(w))&&Date.now()-cmdAt>1500){
-        cmdAt=Date.now();log('команда з телефона: Старт');start('voice');rsid=m.sid;live=words(m.s);skip=live.length}
+        cmdAt=Date.now();log('команда з телефона: Старт');start('voice',true);rsid=m.sid;live=words(m.s);skip=live.length}
       return}
     dropLocal();
     if(m.sid!==rsid){if(rsid!==null){past=past.concat(live.slice(skip)).slice(-TAIL)}live=[];skip=0;rsid=m.sid}
@@ -692,13 +695,13 @@ async function join(code){
 }
 function micData(m){
   if(m.t==='cfg'&&typeof m.lang==='string')conf.lang=m.lang;
-  if(m.t==='start'&&mode!=='voice')micStart();
+  if(m.t==='start'){if(mode!=='voice')micStart();else if(okRuns&&rec)send({t:'listen',on:true})}
   if(m.t==='state')UI.mic.st(m.run?(m.mode==='voice'?'iPad: текст іде за голосом':'iPad: прокрутка'):'iPad: пауза','ok');
 }
 function micStart(){
   if(!SR)return status('err','Цей браузер не розпізнає голос. Відкрий сторінку в Safari.');
-  mode='voice';past=[];live=[];skip=0;fails=0;okRuns=0;softFails=0;
-  listen();buttons();awake();send({t:'listen',on:true});
+  mode='voice';past=[];live=[];skip=0;fails=0;okRuns=0;softFails=0;stalls=0;
+  listen();buttons();awake();
 }
 // пульт: дубль тексту, позиція і стан
 let O={spans:[]},oShown=-1,oTouch=0,oRun=false;
@@ -754,13 +757,14 @@ let lock=null;
 async function awake(){try{lock=await navigator.wakeLock?.request('screen')}catch{}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('play').hidden)awake()});
 
-function start(m){
+function start(m,byPhone){
   stop();
   if(m==='voice')log('старт у режимі «Голос»');
   if(m==='voice'&&!SR&&!micConn?.open)return status('err','Цей браузер не розпізнає голос. Відкрий сторінку в Safari на iPad.');
   if(pos>=script.length)setPos(0);
-  mode=m;held=false;carry=0;past=[];live=[];skip=0;fails=0;okRuns=0;softFails=0;
-  if(m==='voice'&&micConn?.open){status('on','Слухає телефон');sendMic({t:'start'})}
+  mode=m;held=false;carry=0;past=[];live=[];skip=0;fails=0;okRuns=0;softFails=0;stalls=0;
+  if(m==='voice'&&!byPhone)sendMic({t:'start'});
+  if(m==='voice'&&(byPhone||!SR))status('on','Слухає телефон');
   else if(m==='voice'){status('','Вмикаю мікрофон…');listen()}else status('on','Прокрутка');
   buttons();awake();showCtl();
 }
