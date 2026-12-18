@@ -219,7 +219,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
     <label class="chk">Голосові команди<input id="cmds" type="checkbox"></label>
     <p class="help"><b>«Суфлер, старт»</b> — старт<br><b>«Суфлер, стоп»</b> — пауза<br><b>«Суфлер, назад»</b> — на речення назад</p>
     <div class="tools"><button id="pbtn" class="main">Підключити телефон</button><button id="full">На весь екран</button><button id="dbtn">Перевірка голосу</button></div>
-    <p class="help ver">Версія 18.12 · 13</p>
+    <p class="help ver">Версія 18.12 · 14</p>
   </div>
   <div id="ctl">
     <button id="back">Текст</button>
@@ -520,6 +520,11 @@ function listen(){
   r.onerror=e=>{
     log('помилка розпізнавання: '+e.error+(e.message?' — '+e.message:''));
     if(rec!==r)return;
+    if(/dictation/i.test(e.message||'')){ // iOS не дає розпізнавання: диктування вимкнене або сторінка відкрита з іконки
+      fatal=true;if(micMode)send({t:'listen',on:false,fail:true});stop();
+      const app=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+      return status('err',app?'Голос не працює з іконки. Відкрий суфлер у Safari.':'Увімкни диктування: Параметри → Загальні → Клавіатура → Диктування.');
+    }
     const why={
       'not-allowed':micHelp(),
       'service-not-allowed':'Увімкни диктування: Параметри → Загальні → Клавіатура → Диктування. Відкривай саме в Safari.',
