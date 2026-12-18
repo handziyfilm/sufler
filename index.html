@@ -7,113 +7,143 @@
 <meta name="theme-color" content="#000000">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
-:root{color-scheme:dark;--ink:#fff;--dim:#8b8b8b;--acc:#ffd21f;--panel:#1c1c1c;--fs:64px;--pad:8%;--line:35%}
+:root{color-scheme:dark;--ink:#f6f5f2;--dim:#a3a19b;--acc:#ffd21f;--live:#f0443a;--ok:#4fd477;--bg:#131315;--card:#1d1d20;--key:#2d2d31;--rim:#3a3a3f;--fs:64px;--pad:8%;--line:35%}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:#000;color:var(--ink);font:17px/1.45 -apple-system,system-ui,sans-serif;overflow:hidden}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,system-ui,sans-serif;overflow:hidden}
 button,select,input,textarea{font:inherit;color:inherit}
-button,select{min-height:48px;padding:0 18px;border:0;border-radius:12px;background:#2c2c2c;touch-action:manipulation}
-button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.main{background:var(--acc);color:#000;font-weight:650}
+button,select{min-height:48px;padding:0 18px;border:0;border-radius:12px;background:var(--key);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{font-weight:550;transition:background .15s,transform .1s}
+button:active{transform:scale(.97)}
+select{-webkit-appearance:none;appearance:none;padding-right:38px;text-overflow:ellipsis;background:var(--key) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23a3a19b' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 14px center}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.4}
+button svg{width:20px;height:20px;fill:currentColor;vertical-align:-4px;margin-right:8px}
+.main{background:var(--acc);color:#16140a;font-weight:700}
+.main.on{background:var(--live);color:#fff}
+.quiet{background:none;color:var(--dim);padding:0 12px}
+a{color:var(--acc)}
 [hidden]{display:none!important}
-/* редактор */
-#edit{height:100%;height:100dvh;display:flex;flex-direction:column;gap:12px;padding:max(16px,env(safe-area-inset-top)) 20px max(16px,env(safe-area-inset-bottom))}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-#title{flex:1 1 200px;min-height:48px;background:none;border:0;border-bottom:1px solid #444;font-size:24px;font-weight:650}
-#list{flex:0 1 260px}
-#text{flex:1;resize:none;padding:18px;border:0;border-radius:14px;background:var(--panel);font-size:22px;line-height:1.5}
-#hint{color:#aaa;font-size:15px}
-.grow{flex:1 1 220px}
+.small{color:var(--dim);font-size:15px;margin:0}
+.seg{display:flex;padding:4px;border-radius:14px;background:#0b0b0c}
+.seg button{flex:1;min-height:44px;border-radius:10px;background:none;color:var(--dim)}
+.seg button[aria-pressed=true]{background:var(--rim);color:var(--ink)}
+.code{flex:1 1 150px;min-height:56px;padding:0 16px;border:0;border-radius:12px;background:var(--card);font:700 26px ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase}
+.code::placeholder{font:500 18px -apple-system,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--dim)}
+.mstate{margin:0;font-size:17px;color:var(--dim)}.mstate.ok{color:var(--ok)}.mstate.bad{color:#ff8a80}
+/* редактор */
+#edit{height:100dvh;display:flex;flex-direction:column;gap:14px;padding:max(18px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left))}
+#title{flex:1 1 240px;min-height:52px;padding:0;background:none;border:0;border-radius:6px;font-size:32px;font-weight:750;letter-spacing:-.015em}
+#list{flex:0 1 240px}
+.sheet{flex:1;min-height:0;display:flex;flex-direction:column;border-radius:18px;background:var(--card);overflow:hidden}
+.sheet:focus-within{box-shadow:0 0 0 2px var(--rim)}
+#text{flex:1;resize:none;padding:24px 28px;border:0;outline:0!important;background:none;font-size:23px;line-height:1.55}
+#hint{padding:10px 28px 14px;color:var(--dim);font-size:15px}
+.foot{display:flex;gap:10px;align-items:center}
+.foot .gap{flex:1}
+#go{min-height:60px;padding:0 30px;font-size:20px;border-radius:16px}
 /* суфлер */
-#play{position:fixed;inset:0}
+#play{position:fixed;inset:0;background:#000}
 #view{position:absolute;inset:0;overflow-y:scroll;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 #view::-webkit-scrollbar{display:none}
-#body{position:relative;will-change:transform;padding:0 var(--pad);font-size:var(--fs);line-height:1.32;font-weight:600;-webkit-user-select:none;user-select:none}
+#body{position:relative;will-change:transform;padding:0 var(--pad);font-size:var(--fs);line-height:1.32;font-weight:600;color:#fff;-webkit-user-select:none;user-select:none}
 #body p{margin:0 0 .55em;min-height:.5em;overflow-wrap:break-word}
-#body .done{color:#666}
-#body .note{color:#7fb4ff;font-weight:400;font-size:.7em}
+#body .note,#obody .note{color:#8ab8ff;font-weight:400;font-size:.7em}
 .mirror #view{transform:scaleX(-1)}
 .mirror #mark{left:auto;right:0;transform:translateY(-50%) scaleX(-1)}
 .mirror #bar{left:auto;right:0}
-#mark{position:absolute;left:0;top:var(--line);width:0;height:0;border:14px solid transparent;border-left:20px solid var(--acc);transform:translateY(-50%);pointer-events:none}
-#bar{position:absolute;left:0;top:0;height:4px;background:var(--acc);width:0}
-#ctl{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:10px;border-radius:18px;background:rgba(28,28,28,.94);transition:opacity .3s}
+#mark,#omark{position:absolute;left:0;top:var(--line);width:0;height:0;border:14px solid transparent;border-left:20px solid var(--acc);transform:translateY(-50%);pointer-events:none}
+#bar{position:absolute;left:0;top:0;height:3px;background:#6b6a66;width:0}
+#ctl{position:absolute;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);display:flex;align-items:center;gap:8px;padding:8px;border-radius:22px;background:var(--card);box-shadow:0 0 0 1px var(--rim);transition:opacity .3s;z-index:3}
 #ctl.off{opacity:0;pointer-events:none}
-#set{flex-basis:100%;max-height:min(60vh,520px);overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 20px;padding:6px 8px}
-#set label{display:flex;flex-direction:column;font-size:15px;color:#ccc}
-#set input[type=range]{height:40px;accent-color:var(--acc);width:100%}
-#set .help{grid-column:1/-1;margin:0;font-size:15px;color:#bbb}
-#set .tools{grid-column:1/-1;margin-bottom:6px}
-#set .ver{color:#777;font-size:13px}
-#set label.chk{flex-direction:row;align-items:center;gap:10px;min-height:48px}
-#set .chk input{width:24px;height:24px;accent-color:var(--acc)}
-#stat{position:absolute;right:16px;top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:rgba(28,28,28,.85);font-size:15px;max-width:70%;pointer-events:none}
-#stat i{width:11px;height:11px;border-radius:50%;background:#777;flex:none}
-#diag,#pair{position:absolute;left:12px;right:12px;top:max(56px,calc(env(safe-area-inset-top) + 48px));max-height:55%;overflow:auto;padding:14px;border-radius:14px;background:rgba(20,20,20,.97);font-size:15px;line-height:1.4;z-index:5}
-#pair{max-height:none}
-.pairbox figure{margin:0;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center;font-size:14px;color:#ccc;max-width:220px}
-.qr{background:#fff;padding:10px;border-radius:12px;line-height:0}.qr svg{width:170px;height:170px}
-#pair .small{color:#aaa;margin:6px 0}
-.pairbox{display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin:12px 0}
-.pcode{font:700 40px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:var(--acc);margin:8px 0}
-#op{height:100dvh;display:flex;flex-direction:column;gap:10px;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
-.otop{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:20px}
-#op .small{color:#999;font-size:14px;margin:0}#op a{color:var(--acc)}
-#ocode{flex:1 1 150px;min-height:52px;padding:0 14px;border:0;border-radius:12px;background:var(--panel);font:700 26px ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase}
-#oview{flex:1;overflow-y:auto;border-radius:14px;background:#0d0d0d;position:relative;-webkit-overflow-scrolling:touch}
-#obody{padding:30vh 16px 50vh;font-size:22px;line-height:1.4;font-weight:600}
-#obody p{margin:0 0 .5em}#obody .done{color:#666}#obody .note{color:#7fb4ff;font-weight:400;font-size:.8em}
-.octl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
-.octl #opp,.octl .seg{grid-column:span 3}#opp{min-height:60px;font-size:20px}
-.octl #oback,.octl #otop2{grid-column:span 3}
-.octl svg{width:22px;height:22px;fill:currentColor;vertical-align:-4px;margin-right:6px}
-#opp.on{background:#ff4b3e;color:#fff}.octl .seg button{flex:1}
-.octl #oslow,.octl #ofast{grid-column:span 2;font-size:24px}.ospeed{grid-column:span 2;display:flex;align-items:center;justify-content:center;font-size:15px;color:#ccc}
-.octl .seg{display:flex}
-#mic{max-width:640px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;gap:14px;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));overflow-y:auto}
-#mic h1{margin:0;font-size:30px;line-height:1.1}
-#mic .small{color:#aaa;font-size:15px;margin:0}
-#mlog{white-space:pre-wrap;font:12px/1.4 ui-monospace,Menlo,monospace;color:#bbb;max-height:40vh;overflow:auto}#mic a{color:var(--acc)}
-#mcode{flex:1 1 150px;min-height:52px;padding:0 14px;border:0;border-radius:12px;background:var(--panel);font:700 26px ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase}
-.mstate{margin:0;font-size:18px}.mstate.ok{color:#38d05f}.mstate.bad{color:#ff7a70}
-.big{flex:1 1 auto;min-height:180px;font-size:34px;border-radius:24px}
-.big.on{background:#ff4b3e;color:#fff}
-button:disabled{opacity:.4}
-.mrow button{flex:1 1 0;min-height:56px}
-.heard{margin:0;font-size:20px;color:#ddd}.heard span{color:#9fe0a8}
-#diag pre{white-space:pre-wrap;margin:8px 0 0;font:13px/1.45 ui-monospace,Menlo,monospace;color:#cfcfcf}
-#lvl{height:14px;border-radius:7px;background:#333;margin:10px 0;overflow:hidden}#lvl b{display:block;height:100%;width:0;background:#38d05f}
-#heard{color:#9fe0a8}
-@media (max-width:600px),(max-height:500px){
-  #ctl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));left:8px;right:8px;width:auto;max-width:none;transform:none;gap:6px;padding:8px}
-  #ctl button{min-height:44px;padding:0 6px;font-size:15px;border-radius:10px}
-  #set{grid-column:1/-1;padding:4px 2px;gap:2px 12px}
-  #pp,#ctl .seg{grid-column:span 3}
-  #pp{min-width:0}
-  .seg button{flex:1;padding:0 4px}
-  #back,#top,#opt{grid-column:span 2}
-  #pp{order:1}#ctl .seg{order:2}#back{order:3}#top{order:4}#opt{order:5}#set{order:0}
-  #edit{padding-left:12px;padding-right:12px}
-  #text{font-size:19px;padding:14px}
-  #title{font-size:21px}
-  #stat{font-size:13px;right:8px}
+#ctl>button{min-height:52px;border-radius:14px}
+#pp{min-width:150px;font-size:19px}
+#ctl>*{flex:none}#ctl .seg button{flex:1 0 auto;padding:0 16px}
+@media (max-width:860px){#ctl>button,#ctl .seg button{padding:0 11px;font-size:16px}#pp{min-width:124px}}
+#opt[aria-expanded=true]{background:var(--rim);color:var(--ink)}
+#fab{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:64px;height:64px;padding:0;border-radius:50%;background:rgba(45,45,49,.8);color:#fff;z-index:4}
+#fab svg{width:28px;height:28px;margin:0;vertical-align:middle}
+#stat{position:absolute;right:16px;top:max(14px,env(safe-area-inset-top));display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;background:rgba(29,29,32,.88);font-size:15px;max-width:70%;pointer-events:none}
+#stat i{width:10px;height:10px;border-radius:50%;background:#85837d;flex:none}
+#stat.on i{background:var(--ok)}#stat.err i{background:var(--live)}
+/* налаштування: панель збоку, текст видно поруч */
+#set{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(60px,calc(env(safe-area-inset-top) + 46px));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 84px);width:360px;overflow-y:auto;display:flex;flex-direction:column;gap:16px;padding:18px 20px;border-radius:22px;background:var(--card);box-shadow:0 0 0 1px var(--rim);z-index:3}
+#set>*{flex:none}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.phead b{font-size:21px;font-weight:700}
+.sl{display:grid;grid-template-columns:1fr auto;font-size:16px}
+.sl output{color:var(--dim);font-variant-numeric:tabular-nums}
+.sl input{grid-column:1/-1}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:40px;margin:0;background:none}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(var(--acc),var(--acc)) 0/var(--p,50%) 100% no-repeat #47474d}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border-radius:50%;background:#fff;border:0}
+.chk{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.chk input{-webkit-appearance:none;appearance:none;flex:none;width:52px;height:32px;margin:0;border-radius:16px;background:#47474d;position:relative;transition:background .2s}
+.chk input::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s}
+.chk input:checked{background:var(--acc)}.chk input:checked::after{transform:translateX(20px)}
+.help{margin:0;font-size:15px;line-height:1.7;color:var(--dim)}.help b{color:var(--ink);font-weight:600}
+.ver{font-size:13px}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tools button{padding:0 8px;font-size:15px}.tools .main{grid-column:1/-1;font-size:17px}
+/* вікна поверх суфлера */
+#diag,#pair{position:absolute;left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 24px));top:max(60px,calc(env(safe-area-inset-top) + 46px));max-height:calc(100% - 170px);overflow:auto;padding:20px 22px;border-radius:22px;background:var(--card);box-shadow:0 0 0 1px var(--rim);font-size:16px;z-index:5}
+.pcode{font:700 44px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;margin:18px 0}
+.pairbox{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 16px}
+.pairbox figure{margin:0;display:flex;flex-direction:column;gap:12px;font-size:15px;line-height:1.35;color:var(--dim)}
+.pairbox b{font-size:18px;color:var(--ink)}
+.qr{background:#fff;padding:12px;border-radius:14px;line-height:0;aspect-ratio:1;max-width:220px}.qr svg{width:100%;height:100%}
+#pstate{margin:0 0 14px}
+#diag pre,#mlog{white-space:pre-wrap;margin:8px 0 0;font:13px/1.45 ui-monospace,Menlo,monospace;color:var(--dim)}
+#lvl{height:14px;border-radius:7px;background:#0b0b0c;margin:14px 0;overflow:hidden}#lvl b{display:block;height:100%;width:0;background:var(--ok)}
+#heard{color:var(--ok)}
+/* пульт оператора */
+#op{max-width:760px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;gap:12px;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+.otop{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.otop b{font-size:24px;letter-spacing:-.01em}
+.owrap{flex:1;min-height:0;position:relative;border-radius:18px;background:#000;overflow:hidden}
+#oview{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#omark{top:calc(35% + 16px);border-width:9px;border-left-width:13px}
+#obody{padding:30vh 22px 50vh;font-size:23px;line-height:1.4;font-weight:600}
+#obody p{margin:0 0 .5em}
+.octl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#opp{grid-column:1/-1;min-height:72px;font-size:24px;border-radius:18px}
+#opp svg{width:26px;height:26px;vertical-align:-5px}
+.octl .seg{grid-column:1/-1}
+.octl .step{grid-column:1/-1;display:grid;grid-template-columns:1fr 1.4fr 1fr;align-items:center;text-align:center}
+.step button{font-size:24px}.ospeed{font-size:16px;color:var(--dim)}
+/* телефон-мікрофон */
+#mic{max-width:560px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;gap:16px;padding:max(22px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));overflow-y:auto}
+#mic h1{margin:0;font-size:32px;line-height:1.1;letter-spacing:-.015em}
+#mbig{flex:none;align-self:center;margin:auto;width:min(60vw,34vh,260px);aspect-ratio:1;padding:0;border-radius:50%;font-size:25px}
+#mbig svg{display:block;width:56px;height:56px;margin:0 auto 8px}
+.mrow button{flex:1 1 0;min-height:56px;padding:0 8px}
+.heard{margin:0;font-size:20px}.heard span{color:var(--ok)}
+#mlog{max-height:40vh;overflow:auto}
+@media (max-width:900px){
+  .foot{flex-wrap:wrap}.foot .gap{display:none}.foot>*{flex:1 1 auto}#go{flex:1 1 100%;order:9}
 }
-#ctl svg,#fab svg{width:20px;height:20px;fill:currentColor;vertical-align:-4px;margin-right:6px}
-#pp{min-width:150px}
-.seg{display:flex;border-radius:12px;overflow:hidden;background:#2c2c2c}
-.seg button{border-radius:0;background:none;color:#aaa}
-.seg button[aria-pressed=true]{background:#4a4a4a;color:#fff}
-#fab{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:64px;height:64px;padding:0;border-radius:50%;background:rgba(40,40,40,.8);color:#fff;z-index:4}
-#fab svg{width:28px;height:28px;margin:0}
-#stat.on i{background:#38d05f}#stat.err i{background:#ff4b3e}
+@media (max-width:600px),(max-height:500px){
+  #edit{gap:10px;padding-left:14px;padding-right:14px}
+  #title{font-size:26px;min-height:44px;flex-basis:100%}#list{flex:1 1 120px}
+  #text{font-size:19px;padding:16px}#hint{padding:8px 16px 12px;font-size:14px}
+  .foot{display:grid;grid-template-columns:1fr 1fr;gap:8px}.foot>*{padding:0 10px;font-size:16px}#ipair,#go{grid-column:1/-1}#go{font-size:19px;min-height:56px}
+  #ctl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));left:8px;right:8px;width:auto;max-width:none;transform:none;gap:6px}
+  #ctl>button,#ctl .seg button{min-height:44px;padding:0 4px;font-size:15px}
+  #pp,#ctl .seg{grid-column:span 6}#back{grid-column:span 3}#top{grid-column:span 4}#opt{grid-column:span 5}
+  #pp{min-width:0;order:1}#ctl .seg{order:2;padding:0}#back{order:3}#top{order:4}#opt{order:5}
+  #set{left:8px;right:8px;width:auto;top:auto;max-height:40%;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 118px)}
+  #stat{font-size:14px;right:10px}
+  .pcode{font-size:34px;margin:14px 0}#pair,#diag{padding:16px}
+}
+@media (max-height:500px){#set{top:8px;max-height:none}#op .octl{grid-template-columns:repeat(4,1fr)}#opp,.octl .seg,.octl .step{grid-column:span 2}#opp{min-height:48px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 
 <section id="mic" hidden>
   <h1>Мікрофон суфлера</h1>
   <p class="small">Поклади телефон біля себе. Він слухає й передає слова на iPad, а iPad показує текст.</p>
-  <div class="row"><input id="mcode" aria-label="Код з iPad" placeholder="Код з iPad" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="6"><button id="mjoin">Підключити</button></div>
+  <div class="row"><input id="mcode" class="code" aria-label="Код з iPad" placeholder="Код з iPad" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="6"><button id="mjoin">Підключити</button></div>
   <p id="mstate" class="mstate">Не підключено</p>
-  <button id="mbig" class="main big" disabled>Слухати</button>
-  <div class="row mrow"><button id="mback" disabled>Назад на речення</button><button id="mtop" disabled>На початок</button></div>
+  <button id="mbig" class="main" disabled>Слухати</button>
+  <div class="row mrow"><button id="mback" disabled>Речення назад</button><button id="mtop" disabled>На початок</button></div>
   <p class="heard">Чую: <span id="mheard">—</span></p>
   <p id="mmsg" class="small"></p>
   <details class="small"><summary>Журнал</summary><pre id="mlog"></pre></details>
@@ -122,13 +152,13 @@ button:disabled{opacity:.4}
 
 <section id="op" hidden>
   <div class="otop"><b>Пульт суфлера</b><span id="ostate" class="mstate">Не підключено</span></div>
-  <div id="ojoin" class="row"><input id="ocode" aria-label="Код з iPad" placeholder="Код з iPad" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="6"><button id="ojoinb">Підключити</button></div>
-  <div id="oview"><div id="obody"><p class="small">Тут буде текст із суфлера.</p></div></div>
+  <div id="ojoin" class="row"><input id="ocode" class="code" aria-label="Код з iPad" placeholder="Код з iPad" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="6"><button id="ojoinb">Підключити</button></div>
+  <div class="owrap"><div id="oview"><div id="obody"><p class="small">Тут буде текст із суфлера.</p></div></div><div id="omark"></div></div>
   <div class="octl">
     <button id="opp" class="main" disabled>Старт</button>
     <div class="seg" role="group" aria-label="Режим"><button id="oVoice" disabled>Голос</button><button id="oAuto" disabled>Прокрутка</button></div>
-    <button id="oback" disabled>Назад</button><button id="otop2" disabled>На початок</button>
-    <button id="oslow" disabled aria-label="Повільніше">−</button><span id="ospeed" class="ospeed">—</span><button id="ofast" disabled aria-label="Швидше">+</button>
+    <button id="oback" disabled>Речення назад</button><button id="otop2" disabled>На початок</button>
+    <div class="step"><button id="oslow" disabled aria-label="Повільніше">−</button><span id="ospeed" class="ospeed">—</span><button id="ofast" disabled aria-label="Швидше">+</button></div>
   </div>
   <p class="small">Торкнись слова, щоб суфлер перейшов туди. <a href="./">Звичайний суфлер</a></p>
 </section>
@@ -137,16 +167,19 @@ button:disabled{opacity:.4}
   <div class="row">
     <input id="title" aria-label="Назва тексту" placeholder="Назва">
     <select id="list" aria-label="Мої тексти"></select>
-    <button id="new">Новий</button><button id="del">Видалити</button>
+    <button id="new">Новий</button><button id="del" class="quiet">Видалити</button>
   </div>
-  <textarea id="text" aria-label="Текст" placeholder="Встав сюди текст…" spellcheck="false"></textarea>
-  <div class="row">
+  <div class="sheet">
+    <textarea id="text" aria-label="Текст" placeholder="Встав сюди текст…" spellcheck="false"></textarea>
+    <span id="hint"></span>
+  </div>
+  <div class="foot">
     <button id="imp">Відкрити .txt</button><input id="file" type="file" accept=".txt,text/plain" hidden>
     <select id="lang" aria-label="Мова голосу"><option value="uk-UA">Українська</option><option value="en-US">English</option><option value="pl-PL">Polski</option></select>
-    <span id="hint" class="grow"></span>
-    <button id="ipair">Підключити телефон</button>
+    <span class="gap"></span>
     <button id="imic">Мікрофон</button>
     <button id="iop">Пульт</button>
+    <button id="ipair">Підключити телефон</button>
     <button id="go" class="main">До суфлера</button>
   </div>
 </section>
@@ -156,7 +189,7 @@ button:disabled{opacity:.4}
   <div id="mark"></div><div id="bar"></div>
   <div id="stat" role="status"><i></i><span id="msg"></span></div>
   <div id="pair" class="panel" hidden>
-    <div class="row"><b style="flex-basis:100%">Підключити телефон</b></div>
+    <div class="phead"><b>Підключити телефон</b><button id="pclose">Закрити</button></div>
     <p class="small">Наведи камеру iPhone на потрібний код або відкрий на телефоні суфлер і введи код вручну:</p>
     <p id="pcode" class="pcode">——————</p>
     <div class="pairbox">
@@ -164,29 +197,31 @@ button:disabled{opacity:.4}
       <figure><div id="qrOp" class="qr"></div><figcaption><b>Пульт оператора</b><br>старт, пауза і текст як на суфлері</figcaption></figure>
     </div>
     <p id="pstate">Готую…</p>
-    <div class="row"><button id="pnew">Новий код</button><button id="pclose">Закрити</button></div>
+    <button id="pnew">Новий код</button>
   </div>
   <div id="diag" class="panel" hidden>
-    <div class="row"><b style="flex-basis:100%">Перевірка голосу</b><button id="mtest">Перевірити мікрофон</button><button id="dcopy">Копіювати</button><button id="dclose">Закрити</button></div>
+    <div class="phead"><b>Перевірка голосу</b><button id="dclose">Закрити</button></div>
+    <div class="row" style="margin-top:14px"><button id="mtest">Перевірити мікрофон</button><button id="dcopy">Копіювати</button></div>
     <div id="lvl"><b></b></div>
     <div>Чую: <span id="heard">—</span></div>
     <pre id="log"></pre>
   </div>
   <button id="fab" hidden></button>
+  <div id="set" hidden>
+    <div class="phead"><b>Налаштування</b><button id="sclose">Готово</button></div>
+    <label class="sl">Розмір тексту<output id="fsV"></output><input id="fs" type="range" min="28" max="140" step="2"></label>
+    <label class="sl">Поля з боків<output id="padV"></output><input id="pad" type="range" min="2" max="32" step="1"></label>
+    <label class="sl">Висота лінії читання<output id="lineV"></output><input id="line" type="range" min="10" max="70" step="1"></label>
+    <label class="sl">Швидкість прокрутки<output id="speedV"></output><input id="speed" type="range" min="40" max="260" step="5"></label>
+    <label class="sl">Плавність руху<output id="smoothV"></output><input id="smooth" type="range" min="1" max="10" step="1"></label>
+    <label class="sl">Випередження голосу<output id="leadV"></output><input id="lead" type="range" min="0" max="20" step="1"></label>
+    <label class="chk">Дзеркало (для скла)<input id="mir" type="checkbox"></label>
+    <label class="chk">Голосові команди<input id="cmds" type="checkbox"></label>
+    <p class="help"><b>«Суфлер, старт»</b> — старт<br><b>«Суфлер, стоп»</b> — пауза<br><b>«Суфлер, назад»</b> — на речення назад</p>
+    <div class="tools"><button id="pbtn" class="main">Підключити телефон</button><button id="full">На весь екран</button><button id="dbtn">Перевірка голосу</button></div>
+    <p class="help ver">Версія 18.12 · 12</p>
+  </div>
   <div id="ctl">
-    <div id="set" hidden>
-      <div class="row tools"><button id="pbtn" class="main">Підключити телефон</button><button id="full">На весь екран</button><button id="dbtn">Перевірка голосу</button></div>
-      <label>Розмір тексту<input id="fs" type="range" min="28" max="140" step="2"></label>
-      <label>Поля з боків<input id="pad" type="range" min="2" max="32"></label>
-      <label>Висота лінії читання<input id="line" type="range" min="10" max="70"></label>
-      <label>Швидкість прокрутки<input id="speed" type="range" min="40" max="260" step="5"></label>
-      <label>Плавність руху<input id="smooth" type="range" min="1" max="10"></label>
-      <label>Випередження голосу<input id="lead" type="range" min="0" max="20"></label>
-      <label class="chk"><input id="mir" type="checkbox">Дзеркало (для скла)</label>
-      <label class="chk"><input id="cmds" type="checkbox">Голосові команди</label>
-      <p class="help ver">Версія 18.12 · 11</p>
-      <p class="help"><b>Голосові команди:</b><br>«<b>Суфлер, старт</b>» — старт<br>«<b>Суфлер, стоп</b>» — пауза<br>«<b>Суфлер, назад</b>» — на речення назад</p>
-    </div>
     <button id="back">Текст</button>
     <button id="top">На початок</button>
     <button id="pp" class="main"></button>
@@ -295,7 +330,6 @@ function renderInto(box,text){
         const w=norm(tok);
         if(!w){
           const q=document.createElement('span');q.textContent=tok;p.append(q);
-          if(tok.trim()&&p.contains(R.spans.at(-1)))R.spans.at(-1).tail=q;   // тире сіріє разом зі словом
           if(/[.!?…]/.test(tok))newSent=true;
           continue}
         if(newSent){R.sents.push(R.script.length);newSent=false}
@@ -316,11 +350,6 @@ function build(){
 let sents=[],paras=[],painted=0,v=0,trail=[],pace=2.2,moveAt=0;
 function paint(p){
   if(p===painted)return;
-  const a=Math.min(painted,p),b=Math.max(painted,p);
-  for(let i=Math.max(0,a);i<=Math.min(b,spans.length-1);i++){
-    spans[i].className=i<p?'done':'';
-    if(spans[i].tail)spans[i].tail.className=i<p?'done':'';
-  }
   painted=p;
   $('bar').style.width=(script.length?p/script.length*100:0)+'%';
 }
@@ -403,7 +432,8 @@ $('view').onclick=e=>{
   showCtl($('ctl').classList.contains('off')||i!==undefined);
 };
 function jump(i){setPos(i);forget()}
-function ctlOff(off){$('ctl').classList.toggle('off',off);$('fab').hidden=!off}
+function openSet(on){$('set').hidden=!on;$('opt').setAttribute('aria-expanded',on)}
+function ctlOff(off){$('ctl').classList.toggle('off',off);$('fab').hidden=!off;if(off)openSet(false)}
 function showCtl(on=true){
   clearTimeout(hideT);ctlOff(!on);
   if(on&&mode!=='stop'&&$('set').hidden)hideT=setTimeout(()=>ctlOff(true),3500);
@@ -618,10 +648,10 @@ function onRemote(m,c){
   else if(m.t==='toggle'&&c.role==='op')toggle();
   else if(m.t==='mode'&&c.role==='op'&&(m.m==='voice'||m.m==='auto'))pick(m.m);
   else if(m.t==='jump'&&c.role==='op'&&Number.isInteger(m.i))jump(Math.max(0,Math.min(script.length,m.i)));
-  else if(m.t==='speed'&&c.role==='op'&&Number.isFinite(m.d)){conf.speed=Math.max(40,Math.min(260,conf.speed+m.d));$('speed').value=conf.speed;save('sufler.conf',conf);sendAll(stateMsg())}
+  else if(m.t==='speed'&&c.role==='op'&&Number.isFinite(m.d)){conf.speed=Math.max(40,Math.min(260,conf.speed+m.d));showVal('speed');save('sufler.conf',conf);sendAll(stateMsg())}
 }
 async function openPair(){
-  $('pair').hidden=false;$('set').hidden=true;$('pcode').textContent=pcode;showCtl();
+  $('pair').hidden=false;openSet(false);$('pcode').textContent=pcode;showCtl();
   host();
   const base=location.origin+location.pathname;
   try{
@@ -685,8 +715,6 @@ function opData(m){
 }
 function opPaint(p){
   const S=O.spans;if(!S.length)return;
-  const a=Math.max(0,Math.min(oShown,p)),b=Math.min(S.length-1,Math.max(oShown,p));
-  for(let i=a;i<=b;i++){S[i].className=i<p?'done':'';if(S[i].tail)S[i].tail.className=i<p?'done':''}
   oShown=p;
   if(Date.now()-oTouch>2500){const s=S[Math.min(p,S.length-1)],v=$('oview');v.scrollTo({top:s.offsetTop-v.clientHeight*.35,behavior:'smooth'})}
 }
@@ -706,7 +734,7 @@ let phoneCode='';
 function openPhone(r,code){
   const c0=(code||load('sufler.mcode','')).toUpperCase();
   if(role===r&&c0&&c0===phoneCode)return;
-  phoneCode=c0;role=r;micMode=r==='mic';
+  phoneCode=c0;role=r;micMode=r==='mic';if(micMode)buttons();
   if(micMode)sink=s=>send({t:'res',s,sid});
   for(const id of ['edit','play','mic','op'])$(id).hidden=id!==r;
   if(r==='op')awake();
@@ -742,13 +770,14 @@ function stop(){
   status('','Пауза');buttons();showCtl();
   if(micMode)send({t:'listen',on:false});
 }
+const MIC_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zM5 11h2a5 5 0 0 0 10 0h2a7 7 0 0 1-6 6.9V22h-2v-4.1A7 7 0 0 1 5 11z"/></svg>';
 const PAUSE_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>',PLAY_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>';
 function buttons(){
   const run=mode!=='stop'&&!held;
-  if(micMode){$('mbig').textContent=run?'Стоп':'Слухати';$('mbig').classList.toggle('on',run);return}
+  if(micMode){$('mbig').innerHTML=run?PAUSE_SVG+'Стоп':MIC_SVG+'Слухати';$('mbig').classList.toggle('on',run);return}
   sendAll(stateMsg());
-  $('pp').innerHTML=run?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>Пауза':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>Старт';
-  $('fab').innerHTML=run?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>';
+  $('pp').innerHTML=run?PAUSE_SVG+'Пауза':PLAY_SVG+'Старт';$('pp').classList.toggle('on',run);
+  $('fab').innerHTML=run?PAUSE_SVG:PLAY_SVG;
   $('fab').setAttribute('aria-label',run?'Пауза':'Старт');
   $('mVoice').setAttribute('aria-pressed',conf.mode==='voice');
   $('mAuto').setAttribute('aria-pressed',conf.mode==='auto');
@@ -756,7 +785,7 @@ function buttons(){
 function toggle(){if(held){held=false;forget();buttons();status('on','Слухаю')}else mode==='stop'?start(conf.mode):stop()}
 function pick(m){conf.mode=m;save('sufler.conf',conf);if(mode!=='stop')start(m);else buttons();showCtl()}
 function stateMsg(){return {t:'state',run:mode!=='stop'&&!held,mode,cm:conf.mode,speed:conf.speed}}
-$('dbtn').onclick=()=>{$('diag').hidden=false;$('log').textContent=logLines.slice().reverse().join('\n');showCtl()};
+$('dbtn').onclick=()=>{openSet(false);$('diag').hidden=false;$('log').textContent=logLines.slice().reverse().join('\n');showCtl()};
 $('dclose').onclick=()=>{$('diag').hidden=true;test&&test()};
 $('mtest').onclick=micTest;
 $('dcopy').onclick=()=>{navigator.clipboard?.writeText(logLines.join('\n')).then(()=>$('dcopy').textContent='Скопійовано',()=>$('dcopy').textContent='Не вдалося')};
@@ -765,8 +794,11 @@ $('fab').onclick=toggle;
 $('mVoice').onclick=()=>pick('voice');
 $('mAuto').onclick=()=>pick('auto');
 $('top').onclick=()=>{jump(0);showCtl()};
-$('opt').onclick=()=>{$('set').hidden=!$('set').hidden;$('opt').setAttribute('aria-expanded',!$('set').hidden);showCtl()};
-for(const k of ['fs','pad','line','speed','lead','smooth']){$(k).value=conf[k];$(k).oninput=()=>{conf[k]=+$(k).value;layout();save('sufler.conf',conf)}}
+$('opt').onclick=()=>{openSet($('set').hidden);showCtl()};
+$('sclose').onclick=()=>{openSet(false);showCtl()};
+const UNIT={fs:'',pad:' %',line:' %',speed:' сл/хв',smooth:'',lead:''};
+function showVal(k){const e=$(k);e.value=conf[k];$(k+'V').textContent=conf[k]+UNIT[k];e.style.setProperty('--p',(e.value-e.min)/(e.max-e.min)*100+'%')}
+for(const k in UNIT){showVal(k);$(k).oninput=()=>{conf[k]=+$(k).value;showVal(k);layout();save('sufler.conf',conf)}}
 $('cmds').checked=conf.cmds;$('cmds').onchange=()=>{conf.cmds=$('cmds').checked;save('sufler.conf',conf)};
 $('mir').checked=conf.mir;$('mir').onchange=()=>{conf.mir=$('mir').checked;layout();save('sufler.conf',conf)};
 $('lang').value=conf.lang;$('lang').onchange=()=>{conf.lang=$('lang').value;save('sufler.conf',conf)};
